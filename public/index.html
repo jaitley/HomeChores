@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HomeChores - Family Chore Manager</title>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script type="module" src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        header h1 {
+            margin-bottom: 0.5rem;
+            font-size: 2.5rem;
+        }
+        
+        header p {
+            opacity: 0.9;
+            font-size: 1.2rem;
+        }
+        
+        .auth-section, .dashboard-section {
+            background: white;
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+        
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            background: #4f46e5;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #4338ca;
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+        }
+        
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+        
+        .btn-success {
+            background: #10b981;
+        }
+        
+        .btn-success:hover {
+            background: #059669;
+        }
+        
+        .btn-danger {
+            background: #ef4444;
+        }
+        
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+        
+        .chore-card {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid #4f46e5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .chore-info h3 {
+            margin-bottom: 0.5rem;
+            color: #1f2937;
+        }
+        
+        .chore-details {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 0.9rem;
+            color: #6b7280;
+        }
+        
+        .chore-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .chore-assigned {
+            background: #dcfce7;
+            color: #166534;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+        }
+        
+        .chore-open {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+        }
+        
+        .chore-completed {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-label {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+        
+        .stat-primary .stat-value {
+            color: #4f46e5;
+        }
+        
+        .stat-success .stat-value {
+            color: #10b981;
+        }
+        
+        .stat-warning .stat-value {
+            color: #f59e0b;
+        }
+        
+        .stat-danger .stat-value {
+            color: #ef4444;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #6b7280;
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: #ddd;
+        }
+        
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 2rem;
+            }
+            
+            .chore-card {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            
+            .chore-actions {
+                align-self: flex-end;
+            }
+            
+            .chore-details {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>HomeChores</h1>
+            <p>Family Chore Management Made Simple</p>
+        </header>
+
+        <!-- Authentication Section -->
+        <div class="auth-section" id="authSection">
+            <h2>Sign In to Continue</h2>
+            <div id="authContent">
+                <button class="btn btn-primary" id="googleSignInBtn">
+                    <i class="fab fa-google"></i> Sign in with Google
+                </button>
+            </div>
+            <div id="userInfo" style="display: none;">
+                <div id="userAvatar"></div>
+                <p id="userName"></p>
+                <p id="userRole"></p>
+                <button class="btn btn-secondary" id="signOutBtn">Sign Out</button>
+            </div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div class="dashboard-section" id="dashboardSection" style="display: none;">
+            <div class="stats-grid" id="statsGrid">
+                <!-- Stats will be populated here -->
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="my-chores">My Chores</button>
+                <button class="tab-btn" data-tab="open-chores">Open Chores</button>
+                <button class="tab-btn" data-tab="assigned-chores">Assigned Chores</button>
+                <button class="tab-btn" data-tab="add-chore" <?php if(isAdmin()) echo ''; else echo 'disabled'; ?>>Add Chore</button>
+            </div>
+
+            <div id="tabContent">
+                <!-- Tab content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAP-xU46IBTiYgItrlZQpZ614kU-sxRiys",
+            authDomain: "djs-home-chores.firebaseapp.com",
+            projectId: "djs-home-chores",
+            storageBucket: "djs-home-chores.firebasestorage.app",
+            messagingSenderId: "956996085803",
+            appId: "1:956996085803:web:5e2e5e9c32a04d1b29626e"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // DOM Elements
+        const authSection = document.getElementById('authSection');
+        const dashboardSection = document.getElementById('dashboardSection');
+        const googleSignInBtn = document.getElementById('googleSignInBtn');
+        const signOutBtn = document.getElementById('signOutBtn');
+        const userInfo = document.getElementById('userInfo');
+        const userAvatar = document.getElementById('userAvatar');
+        const userName = document.getElementById('userName');
+        const userRole = document.getElementById('userRole');
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const tabContent = document.getElementById('tabContent');
+        const statsGrid = document.getElementById('statsGrid');
+
+        let currentUser = null;
+        let isAdmin = false;
+
+        // Authentication
+        googleSignInBtn.addEventListener('click', () => {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(provider);
+        });
+
+        signOutBtn.addEventListener('click', () => {
+            auth.signOut();
+        });
+
+        // Auth state listener
+        // Auth state listener
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                currentUser = user;
+                // Check if user is admin (parent) and create user doc if needed
+                try {
+                    const userDoc = await db.collection('users').doc(user.uid).get();
+                    if (!userDoc.exists) {
+                        // Check if this is the first user in the system
+                        const usersSnapshot = await db.collection('users').limit(1).get();
+                        const isFirstUser = usersSnapshot.empty;
+
+                        // Create user document
+                        await db.collection('users').doc(user.uid).set({
+                            uid: user.uid,
+                            displayName: user.displayName || 'User',
+                            email: user.email || '',
+                            photoURL: user.photoURL || '',
+                            role: isFirstUser ? 'parent' : 'child',
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                            lastChoreClaimed: null,
+                            lastChoreCompleted: null
+                        });
+
+                        isAdmin = isFirstUser;
+                    } else {
+                        isAdmin = userDoc.data().role === 'parent';
+                    }
+
+                    updateUIForUser();
+                    loadDashboard();
+                } catch (error) {
+                    console.error('Error in auth state change:', error);
+                    showAuthSection();
+                }
+            } else {
+                currentUser = null;
+                isAdmin = false;
+                showAuthSection();
+            }
+        });
+        function updateUIForUser() {
+            if (currentUser) {
+                // Update user info
+                userAvatar.innerHTML = `<img src="${currentUser.photoURL || '/default-avatar.png'}" alt="Avatar" class="avatar">`;
+                userName.textContent = currentUser.displayName || 'User';
+                userRole.textContent = isAdmin ? 'Parent (Admin)' : 'Child';
+                userInfo.style.display = 'block';
+                
+                // Show dashboard
+                authSection.style.display = 'none';
+                dashboardSection.style.display = 'block';
+            } else {
+                // Hide dashboard
+                authSection.style.display = 'block';
+                dashboardSection.style.display = 'none';
+                userInfo.style.display = 'none';
+            }
+        }
+
+        function showAuthSection() {
+            authSection.style.display = 'block';
+            dashboardSection.style.display = 'none';
+            userInfo.style.display = 'none';
+        }
+
+        // Check if user is admin (parent)
+        async function checkAdminStatus(uid) {
+            try {
+                const userDoc = await db.collection('users').doc(uid).get();
+                return userDoc.exists && userDoc.data().role === 'parent';
+            } catch (error) {
+                console.error('Error checking admin status:', error);
+                return false;
+            }
+        }
+
+        // Load dashboard data
+        async function loadDashboard() {
+            try {
+                // Load stats
+                await loadStats();
+                
+                // Load tabs
+                await loadTabContent('my-chores'); // Default tab
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        // Load stats
+        async function loadStats() {
+            try {
+                const [choresSnapshot, usersSnapshot] = await Promise.all([
+                    db.collection('chores').get(),
+                    db.collection('users').get()
+                ]);
+
+                const totalChores = choresSnapshot.size;
+                const completedChores = choresSnapshot.docs.filter(doc => 
+                    doc.data().status === 'completed'
+                ).length;
+                const openChores = choresSnapshot.docs.filter(doc => 
+                    !doc.data().assignedTo || doc.data().status === 'open'
+                ).length;
+                const totalUsers = usersSnapshot.size;
+
+                statsGrid.innerHTML = `
+                    <div class="stat-card stat-primary">
+                        <div class="stat-value">${totalChores}</div>
+                        <div class="stat-label">Total Chores</div>
+                    </div>
+                    <div class="stat-card stat-success">
+                        <div class="stat-value">${completedChores}</div>
+                        <div class="stat-label">Completed</div>
+                    </div>
+                    <div class="stat-card stat-warning">
+                        <div class="stat-value">${openChores}</div>
+                        <div class="stat-label">Open Chores</div>
+                    </div>
+                    <div class="stat-card stat-danger">
+                        <div class="stat-value">${totalUsers}</div>
+                        <div class="stat-label">Family Members</div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        // Load tab content
+        async function loadTabContent(tabName) {
+            // Update active tab
+            tabButtons.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabName);
+            });
+
+            try {
+                switch (tabName) {
+                    case 'my-chores':
+                        await loadMyChores();
+                        break;
+                    case 'open-chores':
+                        await loadOpenChores();
+                        break;
+                    case 'assigned-chores':
+                        await loadAssignedChores();
+                        break;
+                    case 'add-chore':
+                        if (isAdmin) {
+                            await loadAddChoreForm();
+                        }
+                        break;
+                }
+            } catch (error) {
+                console.error(`Error loading ${tabName}:`, error);
+                tabContent.innerHTML = '<div class="empty-state"><p>Error loading content</p></div>';
+            }
+        }
+
+        // Tab click handlers
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                loadTabContent(button.dataset.tab);
+            });
+        });
+
+        // Load my chores
+        async function loadMyChores() {
+            if (!currentUser) return;
+
+            try {
+                const choresSnapshot = await db.collection('chores')
+                    .where('assignedTo', '==', currentUser.uid)
+                    .orderBy('dueDate', 'asc')
+                    .get();
+
+                if (choresSnapshot.empty) {
+                    tabContent.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-list"></i>
+                            <p>You don't have any assigned chores yet.</p>
+                            <p>Check the Open Chores tab to see available chores!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let choresHTML = '';
+                choresSnapshot.forEach(doc => {
+                    const chore = doc.data();
+                    const choreId = doc.id;
+                    const isOverdue = new Date(chore.dueDate.seconds * 1000) < new Date() && chore.status !== 'completed';
+                    
+                    choresHTML += `
+                        <div class="chore-card ${isOverdue ? 'overdue' : ''}">
+                            <div class="chore-info">
+                                <h3>${chore.title}</h3>
+                                <p>${chore.description || ''}</p>
+                                <div class="chore-details">
+                                    <span>Due: ${new Date(chore.dueDate.seconds * 1000).toLocaleDateString()}</span>
+                                    <span>Reward: $${chore.earnings.toFixed(2)}</span>
+                                    ${chore.status === 'completed' ? '<span class="chore-completed">Completed</span>' : ''}
+                                    ${chore.status === 'open' ? '<span class="chore-open">Open</span>' : ''}
+                                    ${chore.assignedTo && chore.assignedTo !== currentUser.uid ? '<span class="chore-assigned">Assigned to Other</span>' : ''}
+                                </div>
+                            </div>
+                            <div class="chore-actions">
+                                ${chore.assignedTo === currentUser.uid && chore.status !== 'completed' ? 
+                                    `<button class="btn btn-success" onclick="completeChore('${choreId}')">
+                                        Mark Complete
+                                    </button>` : ''}
+                                ${chore.status === 'open' && !chore.assignedTo && !isAdmin ? 
+                                    `<button class="btn btn-primary" onclick="claimChore('${choreId}')">
+                                        Claim Chore
+                                    </button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                tabContent.innerHTML = choresHTML;
+            } catch (error) {
+                console.error('Error loading my chores:', error);
+                tabContent.innerHTML = '<div class="empty-state"><p>Error loading chores</p></div>';
+            }
+        }
+
+        // Load open chores
+        async function loadOpenChores() {
+            try {
+                const choresSnapshot = await db.collection('chores')
+                    .where('assignedTo', '==', null)
+                    .where('status', '==', 'open')
+                    .orderBy('createdAt', 'desc')
+                    .get();
+
+                if (choresSnapshot.empty) {
+                    tabContent.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-plus"></i>
+                            <p>No open chores available right now.</p>
+                            <p>Check back later or ask parents to add more chores!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let choresHTML = '';
+                choresSnapshot.forEach(doc => {
+                    const chore = doc.data();
+                    const choreId = doc.id;
+                    
+                    choresHTML += `
+                        <div class="chore-card">
+                            <div class="chore-info">
+                                <h3>${chore.title}</h3>
+                                <p>${chore.description || ''}</p>
+                                <div class="chore-details">
+                                    <span>Due: ${new Date(chore.dueDate.seconds * 1000).toLocaleDateString()}</span>
+                                    <span>Reward: $${chore.earnings.toFixed(2)}</span>
+                                    <span>Added by: ${chore.createdByName || 'Parent'}</span>
+                                </div>
+                            </div>
+                            <div class="chore-actions">
+                                ${!isAdmin ? 
+                                    `<button class="btn btn-primary" onclick="claimChore('${choreId}')">
+                                        Claim Chore
+                                    </button>` : ''}
+                                ${isAdmin ? 
+                                    `<button class="btn btn-secondary" onclick="assignChore('${choreId}')">
+                                        Assign Chore
+                                    </button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                tabContent.innerHTML = choresHTML;
+            } catch (error) {
+                console.error('Error loading open chores:', error);
+                tabContent.innerHTML = '<div class="empty-state"><p>Error loading chores</p></div>';
+            }
+        }
+
+        // Load assigned chores (for parents to see)
+        async function loadAssignedChores() {
+            if (!isAdmin) {
+                tabContent.innerHTML = '<div class="empty-state"><p>Only parents can view assigned chores.</p></div>';
+                return;
+            }
+
+            try {
+                const choresSnapshot = await db.collection('chores')
+                    .where('assignedTo', '!=', null)
+                    .orderBy('assignedAt', 'desc')
+                    .get();
+
+                if (choresSnapshot.empty) {
+                    tabContent.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-user-check"></i>
+                            <p>No chores currently assigned.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let choresHTML = '';
+                choresSnapshot.forEach(async (doc) => {
+                    const chore = doc.data();
+                    const choreId = doc.id;
+                    const isOverdue = new Date(chore.dueDate.seconds * 1000) < new Date() && chore.status !== 'completed';
+                    
+                    // Get assignee name
+                    let assigneeName = 'Unknown';
+                    if (chore.assignedTo) {
+                        try {
+                            const userDoc = await db.collection('users').doc(chore.assignedTo).get();
+                            assigneeName = userDoc.exists ? userDoc.data().displayName : 'Unknown';
+                        } catch (e) {
+                            assigneeName = 'Error loading name';
+                        }
+                    }
+
+                    choresHTML += `
+                        <div class="chore-card ${isOverdue ? 'overdue' : ''}">
+                            <div class="chore-info">
+                                <h3>${chore.title}</h3>
+                                <p>${chore.description || ''}</p>
+                                <div class="chore-details">
+                                    <span>Assigned to: ${assigneeName}</span>
+                                    <span>Due: ${new Date(chore.dueDate.seconds * 1000).toLocaleDateString()}</span>
+                                    <span>Reward: $${chore.earnings.toFixed(2)}</span>
+                                    ${chore.status === 'completed' ? '<span class="chore-completed">Completed</span>' : ''}
+                                    ${isOverdue ? '<span class="chore-overdue">OVERDUE</span>' : ''}
+                                </div>
+                            </div>
+                            <div class="chore-actions">
+                                ${chore.status === 'completed' ? '' : 
+                                    `<button class="btn btn-danger" onclick="deductPenalty('${choreId}')">
+                                        Apply Penalty
+                                    </button>`}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                tabContent.innerHTML = choresHTML;
+            } catch (error) {
+                console.error('Error loading assigned chores:', error);
+                tabContent.innerHTML = '<div class="empty-state"><p>Error loading chores</p></div>';
+            }
+        }
+
+        // Load add chore form (for parents only)
+        async function loadAddChoreForm() {
+            if (!isAdmin) {
+                tabContent.innerHTML = '<div class="empty-state"><p>Only parents can add chores.</p></div>';
+                return;
+            }
+
+            tabContent.innerHTML = `
+                <div class="form-group">
+                    <label for="choreTitle">Chore Title *</label>
+                    <input type="text" id="choreTitle" placeholder="e.g., Clean room, Wash dishes" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="choreDescription">Description</label>
+                    <textarea id="choreDescription" rows="3" placeholder="Describe what needs to be done"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="choreDueDate">Due Date *</label>
+                    <input type="date" id="choreDueDate" required min="${new Date().toISOString().split('T')[0]}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="choreEarnings">Reward Amount ($) *</label>
+                    <input type="number" id="choreEarnings" placeholder="0.00" step="0.01" min="0.01" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="choreAssignee">Assign To (Optional)</label>
+                    <select id="choreAssignee">
+                        <option value="">-- Leave Open for Anyone to Claim --</option>
+                        <!-- Options will be populated here -->
+                    </select>
+                </div>
+                
+                <button class="btn btn-success" onclick="addChore()">
+                    <i class="fas fa-plus"></i> Add Chore
+                </button>
+            `;
+
+            // Load users for assignee dropdown
+            try {
+                const usersSnapshot = await db.collection('users').get();
+                const assigneeSelect = document.getElementById('choreAssignee');
+                
+                usersSnapshot.forEach(doc => {
+                    const user = doc.data();
+                    if (user.uid !== currentUser.uid) { // Don't allow assigning to self
+                        const option = document.createElement('option');
+                        option.value = user.uid;
+                        option.textContent = user.displayName || 'Unknown User';
+                        assigneeSelect.appendChild(option);
+                    }
+                });
+            } catch (error) {
+                console.error('Error loading users:', error);
+            }
+        }
+
+        // Claim a chore
+        window.claimChore = async function(choreId) {
+            if (!currentUser) return;
+
+            try {
+                // First check if chore is still available
+                const choreDoc = await db.collection('chores').doc(choreId).get();
+                const chore = choreDoc.data();
+
+                if (chore.assignedTo) {
+                    alert('This chore has already been claimed by someone else.');
+                    loadTabContent('open-chores');
+                    return;
+                }
+
+                // Claim the chore
+                await db.collection('chores').doc(choreId).update({
+                    assignedTo: currentUser.uid,
+                    assignedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    status: 'assigned'
+                });
+
+                // Update user's total earnings (optional - could calculate from completed chores)
+                await db.collection('users').doc(currentUser.uid).update({
+                    lastChoreClaimed: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert('Chore claimed successfully! Complete it to earn your reward.');
+                loadTabContent('my-chores');
+            } catch (error) {
+                console.error('Error claiming chore:', error);
+                alert('Failed to claim chore. Please try again.');
+            }
+        };
+
+        // Complete a chore
+        window.completeChore = async function(choreId) {
+            if (!currentUser) return;
+
+            if (!window.confirm('Are you sure you completed this chore?')) {
+                return;
+            }
+
+            try {
+                // Get chore details
+                const choreDoc = await db.collection('chores').doc(choreId).get();
+                const chore = choreDoc.data();
+
+                if (chore.assignedTo !== currentUser.uid) {
+                    alert('You can only complete chores assigned to you.');
+                    return;
+                }
+
+                // Update chore status
+                await db.collection('chores').doc(choreId).update({
+                    status: 'completed',
+                    completedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                // Update user's earnings (we'll calculate this from completed chores when needed)
+                await db.collection('users').doc(currentUser.uid).update({
+                    lastChoreCompleted: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert('Great job! Chore marked as complete. Your earnings will be updated.');
+                loadTabContent('my-chores');
+            } catch (error) {
+                console.error('Error completing chore:', error);
+                alert('Failed to complete chore. Please try again.');
+            }
+        };
+
+        // Add a new chore (parents only)
+        window.addChore = async function() {
+            if (!isAdmin || !currentUser) return;
+
+            const title = document.getElementById('choreTitle').value.trim();
+            const description = document.getElementById('choreDescription').value.trim();
+            const dueDate = document.getElementById('choreDueDate').value;
+            const earnings = parseFloat(document.getElementById('choreEarnings').value);
+            const assignee = document.getElementById('choreAssignee').value;
+
+            // Validation
+            if (!title) {
+                alert('Please enter a chore title.');
+                return;
+            }
+
+            if (!dueDate) {
+                alert('Please select a due date.');
+                return;
+            }
+
+            if (!earnings || earnings <= 0) {
+                alert('Please enter a valid reward amount.');
+                return;
+            }
+
+            try {
+                const newChore = {
+                    title: title,
+                    description: description,
+                    dueDate: firebase.firestore.Timestamp.fromDate(new Date(dueDate)),
+                    earnings: earnings,
+                    assignedTo: assignee || null,
+                    assignedAt: assignee ? firebase.firestore.FieldValue.serverTimestamp() : null,
+                    status: assignee ? 'assigned' : 'open',
+                    createdBy: currentUser.uid,
+                    createdByName: currentUser.displayName,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+
+                await db.collection('chores').add(newChore);
+                alert('Chore added successfully!');
+                
+                // Reset form
+                document.getElementById('choreTitle').value = '';
+                document.getElementById('choreDescription').value = '';
+                document.getElementById('choreDueDate').value = '';
+                document.getElementById('choreEarnings').value = '';
+                document.getElementById('choreAssignee').value = '';
+                
+                // Refresh chores list
+                loadTabContent('open-chores');
+            } catch (error) {
+                console.error('Error adding chore:', error);
+                alert('Failed to add chore. Please try again.');
+            }
+        };
+
+        // Assign chore to specific child (parents only)
+        window.assignChore = async function(choreId) {
+            if (!isAdmin || !currentUser) return;
+
+            // Simple prompt for demo - in production would use a proper modal
+            const assigneeId = prompt('Enter the User ID of the child to assign this chore to:');
+            if (!assigneeId) return;
+
+            try {
+                await db.collection('chores').doc(choreId).update({
+                    assignedTo: assigneeId,
+                    assignedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    status: 'assigned'
+                });
+
+                alert('Chore assigned successfully!');
+                loadTabContent('open-chores');
+            } catch (error) {
+                console.error('Error assigning chore:', error);
+                alert('Failed to assign chore. Please try again.');
+            }
+        };
+
+        // Apply penalty (parents only)
+        window.deductPenalty = async function(choreId) {
+            if (!isAdmin || !currentUser) return;
+
+            const penaltyAmount = prompt('Enter penalty amount ($):');
+            if (!penaltyAmount || isNaN(penaltyAmount) || parseFloat(penaltyAmount) <= 0) {
+                alert('Please enter a valid penalty amount.');
+                return;
+            }
+
+            try {
+                const choreDoc = await db.collection('chores').doc(choreId).get();
+                const chore = choreDoc.data();
+
+                if (!chore.assignedTo) {
+                    alert('Can only apply penalty to assigned chores.');
+                    return;
+                }
+
+                // Update chore with penalty
+                await db.collection('chores').doc(choreId).update({
+                    penaltyAmount: parseFloat(penaltyAmount),
+                    penaltyAppliedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                // Update user's balance (we'd need to track this properly)
+                alert(`Penalty of $${penaltyAmount} applied.`);
+                loadTabContent('assigned-chores');
+            } catch (error) {
+                console.error('Error applying penalty:', error);
+                alert('Failed to apply penalty. Please try again.');
+            }
+        };
+    </script>
+</body>
+</html>
