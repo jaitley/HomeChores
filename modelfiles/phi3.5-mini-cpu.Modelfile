@@ -1,0 +1,2 @@
+FROM phi3.5:3.8b-mini-instruct-q4_K_M
+PARAMETER num_ctx 2048
