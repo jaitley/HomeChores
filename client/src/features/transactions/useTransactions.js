@@ -1,0 +1,111 @@
+import { useState, useEffect, useCallback } from 'react';
+import { db } from '../../firebase';
+import { 
+  collection, 
+  query, 
+  where, 
+  orderBy, 
+  getDocs, 
+  addDoc, 
+  updateDoc, 
+  doc,
+  increment
+} from 'firebase/firestore';
+
+export const useTransactions = ({ user, userRole }) => {
+  const [transactions, setTransactions] = useState([]);
+
+  const loadTransactions = useCallback(async () => {
+    if (!user) return;
+    try {
+      const q = userRole === 'parent' 
+        ? query(collection(db, 'transactions'), orderBy('createdAt', 'desc'))
+        : query(collection(db, 'transactions'), where('userId', '==', user.uid), orderBy('createdAt', 'desc'));
+      const snapshot = await getDocs(q);
+      const txs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setTransactions(txs);
+    } catch (error) {
+      console.error('Error loading transactions', error);
+    }
+  }, [user, userRole]);
+
+  useEffect(() => {
+    if (user) {
+      loadTransactions();
+    }
+  }, [user, userRole, loadTransactions]);
+
+  return {
+    transactions,
+    loadTransactions
+  };
+};
+
+export const useRedemptionRequests = ({ user, userRole }) => {
+  const [redemptionRequests, setRedemptionRequests] = useState([]);
+
+  const loadRedemptionRequests = useCallback(async () => {
+    if (!user) return;
+    try {
+      const q = userRole === 'parent'
+        ? query(collection(db, 'redemption_requests'), orderBy('createdAt', 'desc'))
+        : query(collection(db, 'redemption_requests'), where('userId', '==', user.uid), orderBy('createdAt', 'desc'));
+      const snapshot = await getDocs(q);
+      const reqs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setRedemptionRequests(reqs);
+    } catch (error) {
+      console.error('Error loading redemption requests', error);
+    }
+  }, [user, userRole]);
+
+  useEffect(() => {
+    if (user) {
+      loadRedemptionRequests();
+    }
+  }, [user, userRole, loadRedemptionRequests]);
+
+  const handleRequestRedemption = async (amount, userData) => {
+    if (!user || userRole !== 'child') return;
+    try {
+      await addDoc(collection(db, 'redemption_requests'), {
+        userId: user.uid, userName: user.displayName, amount, status: 'pending',
+        createdAt: new Date()
+      });
+      await loadRedemptionRequests();
+    } catch (error) {
+      console.error('Error requesting redemption', error);
+      throw error;
+    }
+  };
+
+  const handleProcessRedemption = async (requestId, approve) => {
+    if (!user || userRole !== 'parent') return;
+    try {
+      const reqRef = doc(db, 'redemption_requests', requestId);
+      const reqSnap = await getDoc(reqRef);
+      if (!reqSnap.exists()) return;
+      const req = reqSnap.data();
+      if (approve) {
+        await updateDoc(doc(db, 'users', req.userId), { balance: increment(-req.amount) });
+        await addDoc(collection(db, 'transactions'), {
+          userId: req.userId, type: 'redemption', amount: -req.amount,
+          description: `Redemption approved`, redemptionId: requestId, createdAt: new Date()
+        });
+        await updateDoc(reqRef, { status: 'approved', processedAt: new Date(), processedBy: user.uid });
+      } else {
+        await updateDoc(reqRef, { status: 'rejected', processedAt: new Date(), processedBy: user.uid });
+      }
+      await loadRedemptionRequests();
+    } catch (error) {
+      console.error('Error processing redemption', error);
+      throw error;
+    }
+  };
+
+  return {
+    redemptionRequests,
+    loadRedemptionRequests,
+    handleRequestRedemption,
+    handleProcessRedemption
+  };
+};
