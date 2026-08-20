@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import { Users, ClipboardList, Clock, CheckCircle, PiggyBank, DollarSign, BarChart2, PieChart } from 'lucide-react';
+import { Users, ClipboardList, Clock, CheckCircle, PiggyBank, DollarSign, BarChart2, PieChart, Gift, Star } from 'lucide-react';
 import { StatCard } from '../../shared/components/StatCard';
 import { SimpleBarChart, SimpleDoughnutChart } from '../../shared/components/Charts';
 import { formatCurrency } from '../../shared/utils/formatters';
@@ -91,10 +91,6 @@ ParentDashboard.propTypes = {
   })).isRequired
 };
 
-import { PiggyBank, Gift, ClipboardList, Star, CheckCircle, Clock, PieChart } from 'lucide-react';
-import { StatCard } from '../../shared/components/StatCard';
-import { SimpleDoughnutChart } from '../../shared/components/Charts';
-import { formatCurrency } from '../../shared/utils/formatters';
 
 export const ChildDashboard = ({ chores, allUsers, user }) => {
   const myChores = chores.filter(c => c.assignedTo === user.uid);

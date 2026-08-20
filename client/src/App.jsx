@@ -57,7 +57,7 @@ const logError = (message, error) => {
 };
 
 function AppContent() {
-  const { user, userRole, loading, signInWithGoogle, handleSignOut } = useAuth();
+  const { user, userRole, loading, authError, retryAuth, signInWithGoogle, handleSignOut } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [newChore, setNewChore] = useState({ title: '', description: '', dueDate: '', earnings: '', assignee: '' });
   const [editingChore, setEditingChore] = useState(null);
@@ -69,7 +69,7 @@ function AppContent() {
   const [filterStatus, setFilterStatus] = useState('all');
 
   const { allUsers, loadAllUsers, handleResetPassword, handlePromoteToParent, handleDemoteToChild } = useUsers({ user, userRole });
-  const { chores, handleClaimChore, handleCompleteChore, handleConfirmChore, handleRejectChore, handleDeleteChore, handleAddChore, handleUpdateChore, handleAssignChore, handleApplyPenalty } = useChores({ user, userRole, activeTab });
+  const { chores, error, handleClaimChore, handleCompleteChore, handleConfirmChore, handleRejectChore, handleDeleteChore, handleAddChore, handleUpdateChore, handleAssignChore, handleApplyPenalty } = useChores({ user, userRole, activeTab });
   const { transactions } = useTransactions({ user, userRole });
   const { redemptionRequests, handleRequestRedemption, handleProcessRedemption } = useRedemptionRequests({ user, userRole });
 
@@ -171,6 +171,20 @@ function AppContent() {
     return <LandingPage onSignIn={signInWithGoogle} />;
   }
 
+  if (authError && !userRole) {
+    return (
+      <div className="App">
+        <div className="error-screen">
+          <h2>Unable to load your profile</h2>
+          <p>{authError}</p>
+          <div className="error-actions">
+            <button className="btn-primary" onClick={retryAuth}>Retry</button>
+            <button className="btn-secondary" onClick={handleSignOut}>Sign Out</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="App">
@@ -203,7 +217,7 @@ function AppContent() {
           onEdit={handleEditChore} onDelete={handleDeleteChore}
           onAssign={handleAssignChore} onConfirm={handleConfirmChore}
           onReject={handleRejectChore} onPenalty={handleApplyPenalty}
-          activeTab={activeTab} />}
+          activeTab={activeTab} error={error} />}
 
         {activeTab === 'open-chores' && <ChoreList 
           chores={filteredChores} userRole={userRole} currentUser={user}
@@ -211,7 +225,7 @@ function AppContent() {
           onEdit={handleEditChore} onDelete={handleDeleteChore}
           onAssign={handleAssignChore} onConfirm={handleConfirmChore}
           onReject={handleRejectChore} onPenalty={handleApplyPenalty}
-          activeTab={activeTab} />}
+          activeTab={activeTab} error={error} />}
 
         {activeTab === 'assigned-chores' && <ChoreList 
           chores={filteredChores} userRole={userRole} currentUser={user}
@@ -219,7 +233,7 @@ function AppContent() {
           onEdit={handleEditChore} onDelete={handleDeleteChore}
           onAssign={handleAssignChore} onConfirm={handleConfirmChore}
           onReject={handleRejectChore} onPenalty={handleApplyPenalty}
-          activeTab={activeTab} />}
+          activeTab={activeTab} error={error} />}
 
         {activeTab === 'all-chores' && userRole === 'parent' && <ChoreList 
           chores={filteredChores} userRole={userRole} currentUser={user}
@@ -227,7 +241,7 @@ function AppContent() {
           onEdit={handleEditChore} onDelete={handleDeleteChore}
           onAssign={handleAssignChore} onConfirm={handleConfirmChore}
           onReject={handleRejectChore} onPenalty={handleApplyPenalty}
-          activeTab={activeTab} />}
+          activeTab={activeTab} error={error} />}
 
         {activeTab === 'add-chore' && <AddChoreForm 
           newChore={newChore} setNewChore={setNewChore}

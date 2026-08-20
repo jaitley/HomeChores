@@ -8,12 +8,12 @@ import {
 import { 
   doc, 
   getDoc, 
-  setDoc, 
   collection, 
   query, 
   where, 
   getDocs, 
-  updateDoc 
+  updateDoc,
+  runTransaction
 } from 'firebase/firestore';
 import { googleProvider } from '../../firebase';
 
@@ -23,72 +23,79 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [userRole, setUserRole] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState(null);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setLoading(true);
-      if (currentUser) {
-        setUser(currentUser);
-        try {
-          const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-          if (userDoc.exists()) {
-            const userData = userDoc.data();
-            const storedRole = userData.role;
-            if (storedRole === 'parent') {
-              setUserRole('parent');
-            } else {
-              const parentsQuerySnap = await getDocs(query(collection(db, 'users'), where('role', '==', 'parent')));
-              const parentCount = parentsQuerySnap.size;
-              if (parentCount === 0) {
-                await updateDoc(doc(db, 'users', currentUser.uid), { role: 'parent', updatedAt: new Date() });
-                setUserRole('parent');
-              } else {
-                setUserRole(storedRole);
-              }
-            }
+  const createUserDocument = async (currentUser) => {
+    return runTransaction(db, async (transaction) => {
+      const usersSnapshot = await transaction.get(collection(db, 'users'));
+      const parentDocs = usersSnapshot.docs.filter(d => d.data().role === 'parent');
+      const isParent = parentDocs.length === 0;
+
+      const newUserRef = doc(db, 'users', currentUser.uid);
+      transaction.set(newUserRef, {
+        uid: currentUser.uid,
+        displayName: currentUser.displayName || 'User',
+        email: currentUser.email || '',
+        photoURL: currentUser.photoURL || '',
+        role: isParent ? 'parent' : 'child',
+        createdAt: new Date(),
+        balance: 0,
+        lastChoreClaimed: null,
+        lastChoreCompleted: null
+      });
+
+      return isParent ? 'parent' : 'child';
+    });
+  };
+
+  const handleAuthState = async (currentUser) => {
+    setLoading(true);
+    setAuthError(null);
+    if (currentUser) {
+      setUser(currentUser);
+      try {
+        const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+        if (userDoc.exists()) {
+          const userData = userDoc.data();
+          const storedRole = userData.role;
+          if (storedRole === 'parent') {
+            setUserRole('parent');
           } else {
-            const usersSnapshot = await getDocs(collection(db, 'users'));
-            if (usersSnapshot.empty) {
-              await setDoc(doc(db, 'users', currentUser.uid), {
-                uid: currentUser.uid, displayName: currentUser.displayName || 'User',
-                email: currentUser.email || '', photoURL: currentUser.photoURL || '',
-                role: 'parent', createdAt: new Date(), balance: 0,
-                lastChoreClaimed: null, lastChoreCompleted: null
-              });
+            const parentsQuerySnap = await getDocs(query(collection(db, 'users'), where('role', '==', 'parent')));
+            const parentCount = parentsQuerySnap.size;
+            if (parentCount === 0) {
+              await updateDoc(doc(db, 'users', currentUser.uid), { role: 'parent', updatedAt: new Date() });
               setUserRole('parent');
             } else {
-              const parentsQuerySnap = await getDocs(query(collection(db, 'users'), where('role', '==', 'parent')));
-              const parentCount = parentsQuerySnap.size;
-              if (parentCount === 0) {
-                await setDoc(doc(db, 'users', currentUser.uid), {
-                  uid: currentUser.uid, displayName: currentUser.displayName || 'User',
-                  email: currentUser.email || '', photoURL: currentUser.photoURL || '',
-                  role: 'parent', createdAt: new Date(), balance: 0,
-                  lastChoreClaimed: null, lastChoreCompleted: null
-                });
-                setUserRole('parent');
-              } else {
-                await setDoc(doc(db, 'users', currentUser.uid), {
-                  uid: currentUser.uid, displayName: currentUser.displayName || 'User',
-                  email: currentUser.email || '', photoURL: currentUser.photoURL || '',
-                  role: 'child', createdAt: new Date(), balance: 0,
-                  lastChoreClaimed: null, lastChoreCompleted: null
-                });
-                setUserRole('child');
-              }
+              setUserRole(storedRole);
             }
           }
-        } catch (error) {
-          console.error('Error in auth state change', error);
+        } else {
+          const role = await createUserDocument(currentUser);
+          setUserRole(role);
         }
-      } else {
-        setUser(null);
+      } catch (error) {
+        console.error('Error in auth state change', error);
+        setAuthError(error.message || 'Failed to load user profile. Please try again.');
         setUserRole(null);
       }
-      setLoading(false);
-    });
+    } else {
+      setUser(null);
+      setUserRole(null);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, handleAuthState);
     return () => unsubscribe();
   }, []);
+
+  const retryAuth = async () => {
+    if (user) {
+      await handleAuthState(user);
+    }
+  };
 
   const signInWithGoogle = async () => {
     try {
@@ -104,7 +111,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, userRole, loading, signInWithGoogle, handleSignOut }}>
+    <AuthContext.Provider value={{ user, userRole, loading, authError, retryAuth, signInWithGoogle, handleSignOut }}>
       {children}
     </AuthContext.Provider>
   );

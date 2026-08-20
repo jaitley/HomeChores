@@ -22,6 +22,9 @@ service cloud.firestore {
     }
     
     // Chores collection
+    match /chores {
+      allow list: if request.auth != null;
+    }
     match /chores/{choreId} {
       allow read: if request.auth != null;
       

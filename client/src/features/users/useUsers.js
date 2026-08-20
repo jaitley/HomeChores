@@ -2,10 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { db } from '../../firebase';
 import { 
   collection, 
-  getDocs, 
-  query, 
-  where, 
-  orderBy, 
+  query,
+  onSnapshot,
   updateDoc, 
   doc 
 } from 'firebase/firestore';
@@ -13,20 +11,19 @@ import {
 export const useUsers = ({ user, userRole }) => {
   const [allUsers, setAllUsers] = useState([]);
 
-  const loadAllUsers = useCallback(async () => {
-    if (!user || userRole !== 'parent') return;
-    try {
-      const snapshot = await getDocs(collection(db, 'users'));
+  const loadAllUsers = useCallback(() => {
+    if (!user || userRole !== 'parent') return () => {};
+    const q = query(collection(db, 'users'));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
       const users = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setAllUsers(users);
-    } catch (error) {
-      console.error('Error loading users', error);
-    }
+    }, (error) => console.error('Error loading users', error));
+    return unsubscribe;
   }, [user, userRole]);
 
   useEffect(() => {
     if (user && userRole === 'parent') {
-      loadAllUsers();
+      return loadAllUsers();
     }
   }, [user, userRole, loadAllUsers]);
 

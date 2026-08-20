@@ -88,7 +88,15 @@ ChoreCard.defaultProps = {
   onPenalty: () => {}
 };
 
-export const ChoreList = ({ chores, userRole, currentUser, onClaim, onComplete, onEdit, onDelete, onAssign, onConfirm, onReject, onPenalty, activeTab }) => {
+export const ChoreList = ({ chores, userRole, currentUser, onClaim, onComplete, onEdit, onDelete, onAssign, onConfirm, onReject, onPenalty, activeTab, error }) => {
+  if (error) {
+    return (
+      <div className="empty-state">
+        <h3>Unable to load chores</h3>
+        <p>{error.message || 'Please check your connection and try again.'}</p>
+      </div>
+    );
+  }
   if (!chores || chores.length === 0) {
     return (
       <div className="empty-state">
@@ -146,7 +154,8 @@ ChoreList.propTypes = {
   onConfirm: PropTypes.func,
   onReject: PropTypes.func,
   onPenalty: PropTypes.func,
-  activeTab: PropTypes.string
+  activeTab: PropTypes.string,
+  error: PropTypes.string
 };
 
 ChoreList.defaultProps = {

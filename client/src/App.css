@@ -252,6 +252,32 @@ textarea {
   background: var(--bg-primary);
 }
 
+.error-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  background: var(--bg-primary);
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.error-screen h2 {
+  color: var(--color-error);
+}
+
+.error-screen p {
+  color: var(--text-secondary);
+  max-width: 400px;
+}
+
+.error-actions {
+  display: flex;
+  gap: var(--space-4);
+}
+
 .spinner {
   width: 48px;
   height: 48px;
@@ -270,12 +296,11 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: var(--space-12);
+  padding: var(--space-12) var(--space-4);
   text-align: center;
   background: var(--gradient-sunrise);
   position: relative;
-  overflow: hidden;
+  overflow-y: auto; /* Allow scrolling if content is taller */
   width: 100%;
 }
 
@@ -298,7 +323,7 @@ textarea {
   z-index: 1;
 }
 
-.App-header {
+.App.landing .App-header {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -409,7 +434,7 @@ textarea {
   background: var(--bg-primary);
 }
 
-.App-header {
+.App.landing .App-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -420,7 +445,7 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 100;
-  height: var(--header-height);
+  min-height: var(--header-height);
   flex-wrap: wrap;
   gap: var(--space-4);
 }
@@ -2246,5 +2271,11 @@ select:focus-visible {
     break-inside: avoid;
     box-shadow: none;
     border: 1px solid #ccc;
+  }
+}
+
+@media (max-width: 480px) {
+  .App.landing {
+    padding: var(--space-4);
   }
 }

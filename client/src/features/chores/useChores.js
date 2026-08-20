@@ -17,8 +17,11 @@ import {
 
 export const useChores = ({ user, userRole, activeTab }) => {
   const [chores, setChores] = useState([]);
+  const [error, setError] = useState(null);
 
   const loadChores = useCallback(() => {
+    setError(null);
+
     if (!user || userRole === null) {
       return () => {};
     }
@@ -50,7 +53,8 @@ export const useChores = ({ user, userRole, activeTab }) => {
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const fetchedChores = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setChores(fetchedChores);
-    }, (error) => console.error('Error loading chores', error));
+      setError(null);
+    }, (error) => { console.error('Error loading chores', error); setError(error); });
     return () => unsubscribe();
   }, [activeTab, user, userRole]);
 
@@ -206,6 +210,7 @@ export const useChores = ({ user, userRole, activeTab }) => {
     handleAddChore,
     handleUpdateChore,
     handleAssignChore,
-    handleApplyPenalty
+    handleApplyPenalty,
+    error
   };
 };
