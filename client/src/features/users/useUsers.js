@@ -27,9 +27,16 @@ export const useUsers = ({ user, userRole }) => {
     }
   }, [user, userRole, loadAllUsers]);
 
-  const handleResetPassword = async (targetUid) => {
-    alert('Password reset would use Firebase Admin SDK. For demo: User must use "Forgot Password" on sign-in page.');
-  };
+  useEffect(() => {
+    if (user && userRole === 'child') {
+      const unsubscribe = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
+        if (docSnap.exists()) {
+          setAllUsers([{ id: docSnap.id, ...docSnap.data() }]);
+        }
+      }, (error) => console.error('Error loading user data', error));
+      return () => unsubscribe();
+    }
+  }, [user, userRole]);
 
   const handlePromoteToParent = async (targetUid) => {
     try { 
@@ -52,7 +59,6 @@ export const useUsers = ({ user, userRole }) => {
   return {
     allUsers,
     loadAllUsers,
-    handleResetPassword,
     handlePromoteToParent,
     handleDemoteToChild
   };

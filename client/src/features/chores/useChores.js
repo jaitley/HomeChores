@@ -36,10 +36,15 @@ export const useChores = ({ user, userRole, activeTab }) => {
         break;
       case 'assigned-chores':
         if (userRole === 'parent') {
-          q = query(collection(db, 'chores'), where('assignedTo', '!=', null), orderBy('assignedAt', 'desc'));
+          q = query(collection(db, 'chores'), orderBy('assignedAt', 'desc'));
         } else {
           q = query(collection(db, 'chores'), where('assignedTo', '==', user.uid), orderBy('assignedAt', 'desc'));
         }
+        break;
+      case 'chores':
+        q = userRole === 'parent'
+          ? query(collection(db, 'chores'), orderBy('createdAt', 'desc'))
+          : query(collection(db, 'chores'), orderBy('createdAt', 'desc'));
         break;
       case 'all-chores':
         if (userRole === 'parent') {
@@ -51,7 +56,10 @@ export const useChores = ({ user, userRole, activeTab }) => {
     }
     
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const fetchedChores = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      let fetchedChores = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      if (activeTab === 'assigned-chores' && userRole === 'parent') {
+        fetchedChores = fetchedChores.filter(c => c.assignedTo != null);
+      }
       setChores(fetchedChores);
       setError(null);
     }, (error) => { console.error('Error loading chores', error); setError(error); });
@@ -131,6 +139,7 @@ export const useChores = ({ user, userRole, activeTab }) => {
         description: choreData.description,
         dueDate: Timestamp.fromDate(new Date(choreData.dueDate)),
         earnings: parseFloat(choreData.earnings), 
+        durationMin: choreData.durationMin ? parseFloat(choreData.durationMin) : null,
         assignee: choreData.assignee || null,
         assignedTo: choreData.assignee || null, 
         assignedAt: choreData.assignee ? new Date() : null,
@@ -155,6 +164,7 @@ export const useChores = ({ user, userRole, activeTab }) => {
         description: choreData.description,
         dueDate: Timestamp.fromDate(new Date(choreData.dueDate)),
         earnings: parseFloat(choreData.earnings), 
+        durationMin: choreData.durationMin ? parseFloat(choreData.durationMin) : null,
         assignee: choreData.assignee || null,
         assignedTo: choreData.assignee || null, 
         assignedAt: choreData.assignee ? new Date() : null,
@@ -199,6 +209,16 @@ export const useChores = ({ user, userRole, activeTab }) => {
     }
   };
 
+  const handleUnassignChore = async (choreId) => {
+    if (!user || userRole !== 'child') return;
+    try {
+      await updateDoc(doc(db, 'chores', choreId), { assignedTo: null, assignedAt: null, status: 'open' });
+    } catch (error) {
+      console.error('Error unassigning chore', error);
+      throw error;
+    }
+  };
+
   return {
     chores,
     loadChores,
@@ -211,6 +231,7 @@ export const useChores = ({ user, userRole, activeTab }) => {
     handleUpdateChore,
     handleAssignChore,
     handleApplyPenalty,
+    handleUnassignChore,
     error
   };
 };

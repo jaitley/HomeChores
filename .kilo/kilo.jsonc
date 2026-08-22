@@ -1,4 +1,20 @@
 {
   "$schema": "https://app.kilo.ai/config.json",
-  "snapshot": false
+  "snapshot": false,
+  "mcp": {
+    "firebase": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "firebase-tools@latest",
+        "mcp"
+      ],
+      "enabled": true
+    },
+    "agent-router": {
+      "type": "remote",
+      "url": "https://agent-router-backend-1023201593264.europe-west1.run.app/mcp/sse"
+    }
+  }
 }

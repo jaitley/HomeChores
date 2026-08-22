@@ -12,5 +12,10 @@
   "type": "commonjs",
   "dependencies": {
     "firebase-admin": "^14.2.0"
+  },
+  "devDependencies": {
+    "@firebase/app": "^0.16.1",
+    "@firebase/auth": "^1.13.5",
+    "@firebase/firestore": "^4.17.1"
   }
 }

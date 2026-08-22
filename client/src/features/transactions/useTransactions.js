@@ -6,6 +6,7 @@ import {
   where, 
   orderBy, 
   getDocs, 
+  getDoc,
   addDoc, 
   updateDoc, 
   doc,
@@ -79,11 +80,11 @@ export const useRedemptionRequests = ({ user, userRole }) => {
   };
 
   const handleProcessRedemption = async (requestId, approve) => {
-    if (!user || userRole !== 'parent') return;
+    if (!user || userRole !== 'parent') throw new Error('Only parents can process redemption requests.');
     try {
       const reqRef = doc(db, 'redemption_requests', requestId);
       const reqSnap = await getDoc(reqRef);
-      if (!reqSnap.exists()) return;
+      if (!reqSnap.exists()) throw new Error('Redemption request not found.');
       const req = reqSnap.data();
       if (approve) {
         await updateDoc(doc(db, 'users', req.userId), { balance: increment(-req.amount) });

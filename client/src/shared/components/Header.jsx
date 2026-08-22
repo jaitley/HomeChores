@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Crown, PiggyBank, LogOut } from 'lucide-react';
+import { Avatar } from './Avatar';
 import { formatCurrency } from '../utils/formatters';
 
 export function Header({ user, userRole, balance, onSignOut }) {
@@ -14,6 +15,7 @@ export function Header({ user, userRole, balance, onSignOut }) {
       </div>
       <div className="header-center">
         <p className="welcome">
+          <Avatar src={user?.photoURL} name={user?.displayName || 'User'} size={32} />
           Welcome, {user?.displayName || 'User'} 
           <span className={`role-badge ${userRole}`}>
             {userRole === 'parent' ? '👑 Parent' : '👶 Child'}
@@ -37,7 +39,8 @@ export function Header({ user, userRole, balance, onSignOut }) {
 
 Header.propTypes = {
   user: PropTypes.shape({
-    displayName: PropTypes.string
+    displayName: PropTypes.string,
+    photoURL: PropTypes.string
   }).isRequired,
   userRole: PropTypes.oneOf(['parent', 'child']).isRequired,
   balance: PropTypes.number,

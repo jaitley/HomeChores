@@ -35,17 +35,18 @@ import {
 
 import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 import { LandingPage } from './features/auth/LandingPage';
+import { RoleSelection } from './features/auth/RoleSelection';
 import { useChores } from './features/chores/useChores';
 import { ChoreList, AddChoreForm } from './features/chores';
 import { Dashboard } from './features/dashboard/Dashboard';
-import { KidsManagement, AdminPanel } from './features/users/UserManagement';
+import { AdminPanel, RedemptionRequestsPage } from './features/users/UserManagement';
 import { AccountPage } from './features/transactions/AccountPage';
 import { useUsers } from './features/users/useUsers';
 import { useTransactions, useRedemptionRequests } from './features/transactions/useTransactions';
 import { ConfirmDialog, Modal } from './shared/components/Modal';
 import { Header } from './shared/components/Header';
 import { TabNavigation } from "./shared/components/TabNavigation";
-import { formatCurrency, formatDate } from './shared/utils/formatters';
+import { formatCurrency } from './shared/utils/formatters';
 import { getStatusIcon, getStatusLabel } from './shared/utils/status';
 
 const logInfo = (message, data = null) => {
@@ -57,19 +58,40 @@ const logError = (message, error) => {
 };
 
 function AppContent() {
-  const { user, userRole, loading, authError, retryAuth, signInWithGoogle, handleSignOut } = useAuth();
+  const { user, userRole, loading, authError, retryAuth, signInWithGoogle, handleSignOut, completeRoleSelection } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [newChore, setNewChore] = useState({ title: '', description: '', dueDate: '', earnings: '', assignee: '' });
+  const [newChore, setNewChore] = useState({ title: '', description: '', dueDate: '', earnings: '', assignee: '', durationMin: '' });
   const [editingChore, setEditingChore] = useState(null);
   const [showAddChore, setShowAddChore] = useState(false);
   const [showRedemptionModal, setShowRedemptionModal] = useState(false);
   const [redemptionAmount, setRedemptionAmount] = useState('');
   const [confirmDialog, setConfirmDialog] = useState(null);
+  const handleUnassignWrapper = (choreId) => {
+    setConfirmDialog({
+      title: 'Drop Chore',
+      message: 'Are you sure you want to drop this chore? It will return to the available pool.',
+      onConfirm: async () => {
+        try {
+          await handleUnassignChore(choreId);
+        } catch (error) {
+          logError('Error unassigning chore', error);
+          alert('Failed to drop chore. Please try again.');
+        }
+      }
+    });
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [choreSubTab, setChoreSubTab] = useState('assigned');
 
-  const { allUsers, loadAllUsers, handleResetPassword, handlePromoteToParent, handleDemoteToChild } = useUsers({ user, userRole });
-  const { chores, error, handleClaimChore, handleCompleteChore, handleConfirmChore, handleRejectChore, handleDeleteChore, handleAddChore, handleUpdateChore, handleAssignChore, handleApplyPenalty } = useChores({ user, userRole, activeTab });
+  useEffect(() => {
+    if (activeTab === 'all-chores' || activeTab === 'chores') {
+      setChoreSubTab('assigned');
+    }
+  }, [activeTab]);
+
+  const { allUsers, loadAllUsers, handlePromoteToParent, handleDemoteToChild } = useUsers({ user, userRole });
+  const { chores, error, handleClaimChore, handleCompleteChore, handleConfirmChore, handleRejectChore, handleDeleteChore, handleAddChore, handleUpdateChore, handleAssignChore, handleUnassignChore, handleApplyPenalty } = useChores({ user, userRole, activeTab });
   const { transactions } = useTransactions({ user, userRole });
   const { redemptionRequests, handleRequestRedemption, handleProcessRedemption } = useRedemptionRequests({ user, userRole });
 
@@ -85,24 +107,54 @@ function AppContent() {
     return result;
   }, [chores, searchQuery, filterStatus]);
 
+  const parentBadgeCounts = useMemo(() => ({
+    'all-chores': chores.filter(c => c.status === 'pending_confirmation').length,
+    'redemption-requests': (redemptionRequests || []).filter(r => r.status === 'pending').length
+  }), [chores, redemptionRequests]);
+
+  const childBadgeCounts = useMemo(() => ({
+    'chores': chores.filter(c => c.status === 'open' && !c.assignedTo).length
+  }), [chores]);
+
   const dashboardStats = useMemo(() => {
     if (userRole !== 'parent') return null;
     const kids = allUsers.filter(u => u.role === 'child');
     const allChoresList = chores;
+    const now = new Date();
+    const isOverdue = (c) => {
+      if (c.status === 'completed') return false;
+      if (!c.dueDate) return false;
+      const due = c.dueDate.toDate ? c.dueDate.toDate() : new Date(c.dueDate);
+      return due < now;
+    };
     const stats = kids.map(kid => {
       const kidChores = allChoresList.filter(c => c.assignedTo === kid.id);
       return {
         kid, total: kidChores.length,
-        open: kidChores.filter(c => c.status === 'open').length,
-        assigned: kidChores.filter(c => c.status === 'assigned').length,
-        pending: kidChores.filter(c => c.status === 'pending_confirmation').length,
+        open: kidChores.filter(c => c.status === 'open' && !isOverdue(c)).length,
+        assigned: kidChores.filter(c => c.status === 'assigned' && !isOverdue(c)).length,
+        pending: kidChores.filter(c => c.status === 'pending_confirmation' && !isOverdue(c)).length,
         completed: kidChores.filter(c => c.status === 'completed').length,
-        overdue: kidChores.filter(c => c.status === 'overdue' || (c.dueDate && c.dueDate.toDate && c.dueDate.toDate() < new Date() && c.status !== 'completed')).length,
+        overdue: kidChores.filter(c => c.status === 'overdue' || isOverdue(c)).length,
         balance: kid.balance || 0
       };
     });
-    return { kids: stats, totalChores: allChoresList.length };
-  }, [userRole, allUsers, chores]);
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const redemptionThisMonth = (redemptionRequests || [])
+      .filter(r => r.status === 'approved' && r.processedAt)
+      .filter(r => {
+        const processed = r.processedAt.toDate ? r.processedAt.toDate() : new Date(r.processedAt);
+        return processed >= monthStart;
+      })
+      .reduce((sum, r) => sum + (r.amount || 0), 0);
+    return { kids: stats, totalChores: allChoresList.length, redemptionThisMonth };
+  }, [userRole, allUsers, chores, redemptionRequests]);
+
+  const handleNavigateToChores = (status = 'all') => {
+    setActiveTab('all-chores');
+    setFilterStatus(status);
+    setSearchQuery('');
+  };
 
   const handleAddChoreSubmit = async (e) => {
     e.preventDefault();
@@ -119,7 +171,7 @@ function AppContent() {
       setNewChore({ title: '', description: '', dueDate: '', earnings: '', assignee: '' });
       setShowAddChore(false);
       setEditingChore(null);
-      setActiveTab('open-chores');
+       setActiveTab(userRole === 'parent' ? 'all-chores' : 'chores');
     } catch (error) {
       logError('Error adding/updating chore', error);
       alert('Failed to save chore. Please try again.');
@@ -136,7 +188,6 @@ function AppContent() {
       assignee: chore.assignedTo || '' 
     });
     setShowAddChore(true);
-    setActiveTab('add-chore');
   };
 
   const handleRequestRedemptionWrapper = async () => {
@@ -160,8 +211,10 @@ function AppContent() {
   const handleProcessRedemptionWrapper = async (requestId, approve) => {
     try {
       await handleProcessRedemption(requestId, approve);
+      alert(approve ? 'Redemption approved.' : 'Redemption rejected.');
     } catch (error) {
       logError('Error processing redemption', error);
+      alert(`Failed to process redemption: ${error.message}`);
     }
   };
 
@@ -169,6 +222,10 @@ function AppContent() {
 
   if (!user) {
     return <LandingPage onSignIn={signInWithGoogle} />;
+  }
+
+  if (userRole === 'pending') {
+    return <RoleSelection onSelect={completeRoleSelection} />;
   }
 
   if (authError && !userRole) {
@@ -207,59 +264,87 @@ function AppContent() {
         onFilterChange={setFilterStatus}
         searchQuery={searchQuery}
         filterStatus={filterStatus}
+        badgeCounts={userRole === 'parent' ? parentBadgeCounts : childBadgeCounts}
       />
       <main className="main-content">
-        {activeTab === 'dashboard' && <Dashboard user={user} userRole={userRole} stats={dashboardStats} allUsers={allUsers} chores={chores} />}
+        {activeTab === 'dashboard' && <Dashboard user={user} userRole={userRole} stats={dashboardStats} allUsers={allUsers} chores={chores} onNavigate={handleNavigateToChores} />}
         
-        {activeTab === 'my-chores' && <ChoreList 
-          chores={filteredChores} userRole={userRole} currentUser={user}
-          onClaim={handleClaimChore} onComplete={handleCompleteChore}
-          onEdit={handleEditChore} onDelete={handleDeleteChore}
-          onAssign={handleAssignChore} onConfirm={handleConfirmChore}
-          onReject={handleRejectChore} onPenalty={handleApplyPenalty}
-          activeTab={activeTab} error={error} />}
+         {activeTab === 'chores' && userRole === 'child' && (
+          <>
+            <div className="sub-tabs-container">
+              <div className="sub-tabs">
+                <button 
+                  className={`sub-tab ${choreSubTab === 'assigned' ? 'active' : ''}`}
+                  onClick={() => setChoreSubTab('assigned')}
+                >
+                  My Chores <span className="sub-tab-count">{filteredChores.filter(c => c.assignedTo === user.uid).length}</span>
+                </button>
+                <button 
+                  className={`sub-tab ${choreSubTab === 'open' ? 'active' : ''}`}
+                  onClick={() => setChoreSubTab('open')}
+                >
+                  Open Chores <span className="sub-tab-count">{filteredChores.filter(c => !c.assignedTo).length}</span>
+                </button>
+              </div>
+            </div>
+            <ChoreList 
+              chores={choreSubTab === 'assigned' ? filteredChores.filter(c => c.assignedTo === user.uid) : filteredChores.filter(c => !c.assignedTo)} userRole={userRole} currentUser={user}
+              childUsers={allUsers.filter(u => u.role === 'child')}
+              onClaim={handleClaimChore} onComplete={handleCompleteChore}
+              onEdit={handleEditChore} onDelete={handleDeleteChore}
+              onAssign={handleAssignChore} onConfirm={handleConfirmChore}
+              onReject={handleRejectChore} onUnassign={handleUnassignWrapper}
+              activeTab={choreSubTab === 'assigned' ? 'my-chores' : 'open-chores'} error={error} />
+          </>
+        )}
 
-        {activeTab === 'open-chores' && <ChoreList 
-          chores={filteredChores} userRole={userRole} currentUser={user}
-          onClaim={handleClaimChore} onComplete={handleCompleteChore}
-          onEdit={handleEditChore} onDelete={handleDeleteChore}
-          onAssign={handleAssignChore} onConfirm={handleConfirmChore}
-          onReject={handleRejectChore} onPenalty={handleApplyPenalty}
-          activeTab={activeTab} error={error} />}
+        {activeTab === 'all-chores' && userRole === 'parent' && (
+          <>
+            {showAddChore && <AddChoreForm 
+              newChore={newChore} setNewChore={setNewChore}
+              onSubmit={handleAddChoreSubmit} onCancel={() => { setShowAddChore(false); setEditingChore(null); }}
+              editingChore={editingChore} children={allUsers.filter(u => u.role === 'child')} />}
+            <div className="all-chores-header">
+              <div className="sub-tabs">
+                <button 
+                  className={`sub-tab ${choreSubTab === 'assigned' ? 'active' : ''}`}
+                  onClick={() => setChoreSubTab('assigned')}
+                >
+                  Assigned <span className="sub-tab-count">{filteredChores.filter(c => c.assignedTo).length}</span>
+                </button>
+                <button 
+                  className={`sub-tab ${choreSubTab === 'open' ? 'active' : ''}`}
+                  onClick={() => setChoreSubTab('open')}
+                >
+                  Unassigned/Open Board <span className="sub-tab-count">{filteredChores.filter(c => !c.assignedTo).length}</span>
+                </button>
+              </div>
+               <button className="btn-primary" onClick={() => { setShowAddChore(true); setEditingChore(null); setNewChore({ title: '', description: '', dueDate: '', earnings: '', assignee: '', durationMin: '' }); }}>
+                <PlusCircle /> Add Chore
+              </button>
+            </div>
+            <ChoreList 
+              chores={choreSubTab === 'assigned' ? filteredChores.filter(c => c.assignedTo) : filteredChores.filter(c => !c.assignedTo)} userRole={userRole} currentUser={user}
+              childUsers={allUsers.filter(u => u.role === 'child')}
+              onClaim={handleClaimChore} onComplete={handleCompleteChore}
+              onEdit={handleEditChore} onDelete={handleDeleteChore}
+              onAssign={handleAssignChore} onConfirm={handleConfirmChore}
+              onReject={handleRejectChore} onUnassign={handleUnassignWrapper}
+              activeTab={activeTab} error={error} />
+          </>
+        )}
 
-        {activeTab === 'assigned-chores' && <ChoreList 
-          chores={filteredChores} userRole={userRole} currentUser={user}
-          onClaim={handleClaimChore} onComplete={handleCompleteChore}
-          onEdit={handleEditChore} onDelete={handleDeleteChore}
-          onAssign={handleAssignChore} onConfirm={handleConfirmChore}
-          onReject={handleRejectChore} onPenalty={handleApplyPenalty}
-          activeTab={activeTab} error={error} />}
+         {activeTab === 'admin' && userRole === 'parent' && <AdminPanel
+           users={allUsers}
+           chores={chores}
+           onPromote={handlePromoteToParent}
+           onDemote={handleDemoteToChild}
+           onApplyPenalty={handleApplyPenalty} />}
 
-        {activeTab === 'all-chores' && userRole === 'parent' && <ChoreList 
-          chores={filteredChores} userRole={userRole} currentUser={user}
-          onClaim={handleClaimChore} onComplete={handleCompleteChore}
-          onEdit={handleEditChore} onDelete={handleDeleteChore}
-          onAssign={handleAssignChore} onConfirm={handleConfirmChore}
-          onReject={handleRejectChore} onPenalty={handleApplyPenalty}
-          activeTab={activeTab} error={error} />}
-
-        {activeTab === 'add-chore' && <AddChoreForm 
-          newChore={newChore} setNewChore={setNewChore}
-          onSubmit={handleAddChoreSubmit} onCancel={() => { setShowAddChore(false); setEditingChore(null); setActiveTab('open-chores'); }}
-          editingChore={editingChore} children={allUsers.filter(u => u.role === 'child')} />}
-
-        {activeTab === 'kids' && userRole === 'parent' && <KidsManagement 
-          kids={allUsers.filter(u => u.role === 'child')} 
-          onResetPassword={handleResetPassword}
-          onPromote={handlePromoteToParent}
-          onDemote={handleDemoteToChild}
-          onViewDetails={() => {}} />}
-
-        {activeTab === 'admin' && userRole === 'parent' && <AdminPanel 
-          users={allUsers} 
-          onResetPassword={handleResetPassword}
-          onPromote={handlePromoteToParent}
-          onDemote={handleDemoteToChild} />}
+          {activeTab === 'redemption-requests' && userRole === 'parent' && <RedemptionRequestsPage
+           requests={redemptionRequests}
+           allUsers={allUsers}
+           onProcess={handleProcessRedemptionWrapper} />}
 
         {activeTab === 'account' && userRole === 'child' && <AccountPage 
           user={user} transactions={transactions} redemptionRequests={redemptionRequests}

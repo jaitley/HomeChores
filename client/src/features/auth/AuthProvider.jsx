@@ -8,12 +8,12 @@ import {
 import { 
   doc, 
   getDoc, 
+  setDoc, 
   collection, 
   query, 
   where, 
   getDocs, 
-  updateDoc,
-  runTransaction
+  updateDoc 
 } from 'firebase/firestore';
 import { googleProvider } from '../../firebase';
 
@@ -25,27 +25,20 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
 
-  const createUserDocument = async (currentUser) => {
-    return runTransaction(db, async (transaction) => {
-      const usersSnapshot = await transaction.get(collection(db, 'users'));
-      const parentDocs = usersSnapshot.docs.filter(d => d.data().role === 'parent');
-      const isParent = parentDocs.length === 0;
-
-      const newUserRef = doc(db, 'users', currentUser.uid);
-      transaction.set(newUserRef, {
-        uid: currentUser.uid,
-        displayName: currentUser.displayName || 'User',
-        email: currentUser.email || '',
-        photoURL: currentUser.photoURL || '',
-        role: isParent ? 'parent' : 'child',
-        createdAt: new Date(),
-        balance: 0,
-        lastChoreClaimed: null,
-        lastChoreCompleted: null
-      });
-
-      return isParent ? 'parent' : 'child';
+  const createUserDocument = async (currentUser, role) => {
+    const newUserRef = doc(db, 'users', currentUser.uid);
+    await setDoc(newUserRef, {
+      uid: currentUser.uid,
+      displayName: currentUser.displayName || 'User',
+      email: currentUser.email || '',
+      photoURL: currentUser.photoURL || '',
+      role: role,
+      createdAt: new Date(),
+      balance: 0,
+      lastChoreClaimed: null,
+      lastChoreCompleted: null
     });
+    return role;
   };
 
   const handleAuthState = async (currentUser) => {
@@ -54,25 +47,24 @@ export const AuthProvider = ({ children }) => {
     if (currentUser) {
       setUser(currentUser);
       try {
-        const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+        const userDocRef = doc(db, 'users', currentUser.uid);
+        const userDoc = await getDoc(userDocRef);
         if (userDoc.exists()) {
           const userData = userDoc.data();
           const storedRole = userData.role;
           if (storedRole === 'parent') {
             setUserRole('parent');
+          } else if (storedRole === 'child') {
+            setUserRole('child');
           } else {
-            const parentsQuerySnap = await getDocs(query(collection(db, 'users'), where('role', '==', 'parent')));
-            const parentCount = parentsQuerySnap.size;
-            if (parentCount === 0) {
-              await updateDoc(doc(db, 'users', currentUser.uid), { role: 'parent', updatedAt: new Date() });
-              setUserRole('parent');
-            } else {
-              setUserRole(storedRole);
-            }
+            setUserRole('pending');
+          }
+          const lastLogin = userData.lastLogin?.toDate ? userData.lastLogin.toDate() : new Date(userData.lastLogin || 0);
+          if (!userData.lastLogin || (Date.now() - lastLogin.getTime()) > 60000) {
+            await updateDoc(userDocRef, { lastLogin: new Date() });
           }
         } else {
-          const role = await createUserDocument(currentUser);
-          setUserRole(role);
+          setUserRole('pending');
         }
       } catch (error) {
         console.error('Error in auth state change', error);
@@ -84,6 +76,17 @@ export const AuthProvider = ({ children }) => {
       setUserRole(null);
     }
     setLoading(false);
+  };
+
+  const completeRoleSelection = async (role) => {
+    if (!user) return;
+    try {
+      await createUserDocument(user, role);
+      setUserRole(role);
+    } catch (error) {
+      console.error('Error completing role selection', error);
+      setAuthError(error.message || 'Failed to save role. Please try again.');
+    }
   };
 
   useEffect(() => {
@@ -111,7 +114,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, userRole, loading, authError, retryAuth, signInWithGoogle, handleSignOut }}>
+    <AuthContext.Provider value={{ user, userRole, loading, authError, retryAuth, completeRoleSelection, signInWithGoogle, handleSignOut }}>
       {children}
     </AuthContext.Provider>
   );

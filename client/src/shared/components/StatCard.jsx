@@ -1,7 +1,7 @@
 import PropTypes from 'prop-types';
 
-export const StatCard = ({ icon: Icon, label, value, color = 'primary', trend }) => (
-  <div className={`stat-card ${color}`}>
+export const StatCard = ({ icon: Icon, label, value, color = 'primary', trend, onClick }) => (
+  <div className={`stat-card ${color}${onClick ? ' clickable' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined}>
     <div className="stat-header">
       <Icon className="stat-icon" />
       <span className="stat-label">{label}</span>
@@ -16,10 +16,12 @@ StatCard.propTypes = {
   label: PropTypes.string.isRequired,
   value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
   color: PropTypes.oneOf(['primary', 'success', 'warning', 'info']),
-  trend: PropTypes.number
+  trend: PropTypes.number,
+  onClick: PropTypes.func
 };
 
 StatCard.defaultProps = {
   color: 'primary',
-  trend: null
+  trend: null,
+  onClick: null
 };

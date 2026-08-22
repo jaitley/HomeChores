@@ -620,11 +620,12 @@
 
             try {
                 const choresSnapshot = await db.collection('chores')
-                    .where('assignedTo', '!=', null)
                     .orderBy('assignedAt', 'desc')
                     .get();
 
-                if (choresSnapshot.empty) {
+                const assignedChores = choresSnapshot.docs.filter(doc => doc.data().assignedTo != null);
+
+                if (assignedChores.length === 0) {
                     tabContent.innerHTML = `
                         <div class="empty-state">
                             <i class="fas fa-user-check"></i>
@@ -635,7 +636,7 @@
                 }
 
                 let choresHTML = '';
-                choresSnapshot.forEach(async (doc) => {
+                assignedChores.forEach((doc) => {
                     const chore = doc.data();
                     const choreId = doc.id;
                     const isOverdue = new Date(chore.dueDate.seconds * 1000) < new Date() && chore.status !== 'completed';
