@@ -25,11 +25,11 @@ export const ChoreCard = ({ chore, userRole, currentUser, onClaim, onComplete, o
     if (userRole === 'child' && chore.status === 'open' && !chore.assignedTo) {
       return <button className="btn-primary-cta" onClick={() => onClaim(chore.id)}><ArrowRight /> Claim</button>;
     }
-    if (userRole === 'child' && chore.assignedTo === currentUser?.uid && chore.status === 'assigned') {
-      return <button className="btn-primary-cta" onClick={() => onComplete(chore.id)}><CheckCircle /> Submit for Approval</button>;
+    if (userRole === 'child' && chore.assignedTo === currentUser?.uid && (chore.status === 'assigned' || chore.status === 'overdue')) {
+      return <button className="btn-primary-cta" onClick={() => onComplete(chore.id)}><CheckCircle /> mark complete</button>;
     }
     if (userRole === 'child' && chore.assignedTo === currentUser?.uid && chore.status === 'pending_confirmation') {
-      return <span className="chore-status-note"><AlertCircle /> Waiting for parent approval...</span>;
+      return <span className="chore-status-note"><AlertCircle /> Waiting for parent approval…</span>;
     }
     if (userRole === 'parent' && chore.status === 'pending_confirmation') {
       return (
@@ -46,14 +46,14 @@ export const ChoreCard = ({ chore, userRole, currentUser, onClaim, onComplete, o
   const renderSecondaryActions = () => {
     if (userRole === 'child') {
       if (chore.assignedTo === currentUser?.uid) {
-        return <button className="chore-action-btn" onClick={() => onUnassign && onUnassign(chore.id)} aria-label="Drop chore"><UserMinus /></button>;
+        return <button className="chore-action-btn" onClick={() => onUnassign && onUnassign(chore.id)}><UserMinus /> Drop</button>;
       }
       return null;
     }
     if (userRole === 'parent' && chore.status !== 'completed') {
       return (
         <div className="chore-action-dropdown" data-open={showActions}>
-          <button className="chore-action-btn" onClick={handleDropdownToggle} aria-label="More actions"><MoreVertical /></button>
+          <button className="chore-action-btn" onClick={handleDropdownToggle}><MoreVertical /> More</button>
           {showActions && (
             <div className="chore-dropdown-menu">
               <button className="dropdown-item" onClick={() => { onEdit(chore); setShowActions(false); }}><Edit2 /> Edit</button>
@@ -183,6 +183,7 @@ export const ChoreList = ({ chores, userRole, currentUser, onClaim, onComplete, 
         <p>
           {activeTab === 'open-chores' ? 'All caught up! No open chores available.' : 
            activeTab === 'my-chores' ? 'No chores assigned to you yet.' : 
+           activeTab === 'pending-approval' ? 'No chores waiting for approval.' : 
            'No chores in this view.'}
         </p>
       </div>

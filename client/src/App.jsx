@@ -24,7 +24,7 @@ import {
 import { googleProvider } from './firebase';
 import {
   LayoutDashboard, Users, DollarSign, CreditCard, PiggyBank,
-  PlusCircle, CheckCircle, Clock, AlertCircle, XCircle,
+  PlusCircle, CheckCircle, Circle, Clock, AlertCircle, XCircle,
   ArrowRight, RotateCcw, Edit2, Trash2, UserPlus,
   BarChart2, PieChart, Activity, Home, Settings,
   ChevronDown, ChevronUp, Bell,
@@ -81,13 +81,16 @@ function AppContent() {
     });
   };
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterStatus, setFilterStatus] = useState('all');
   const [choreSubTab, setChoreSubTab] = useState('assigned');
+  const [myChoresFilter, setMyChoresFilter] = useState('open');
+  const [selectedKidId, setSelectedKidId] = useState(null);
 
   useEffect(() => {
     if (activeTab === 'all-chores' || activeTab === 'chores') {
       setChoreSubTab('assigned');
+      setMyChoresFilter('open');
     }
+    setSelectedKidId(null);
   }, [activeTab]);
 
   const { allUsers, loadAllUsers, handlePromoteToParent, handleDemoteToChild } = useUsers({ user, userRole });
@@ -97,15 +100,15 @@ function AppContent() {
 
   const filteredChores = useMemo(() => {
     let result = chores;
+    if (selectedKidId) {
+      result = result.filter(c => c.assignedTo === selectedKidId);
+    }
     if (searchQuery) {
       result = result.filter(c => c.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
         (c.description && c.description.toLowerCase().includes(searchQuery.toLowerCase())));
     }
-    if (filterStatus !== 'all') {
-      result = result.filter(c => c.status === filterStatus);
-    }
     return result;
-  }, [chores, searchQuery, filterStatus]);
+  }, [chores, searchQuery, selectedKidId]);
 
   const parentBadgeCounts = useMemo(() => ({
     'all-chores': chores.filter(c => c.status === 'pending_confirmation').length,
@@ -150,9 +153,8 @@ function AppContent() {
     return { kids: stats, totalChores: allChoresList.length, redemptionThisMonth };
   }, [userRole, allUsers, chores, redemptionRequests]);
 
-  const handleNavigateToChores = (status = 'all') => {
+  const handleNavigateToChores = () => {
     setActiveTab('all-chores');
-    setFilterStatus(status);
     setSearchQuery('');
   };
 
@@ -218,7 +220,7 @@ function AppContent() {
     }
   };
 
-  if (loading) return <div className="loading-screen"><div className="spinner"></div><p>Loading HomeChores...</p></div>;
+  if (loading) return <div className="loading-screen"><div className="spinner"></div><p>Loading…</p></div>;
 
   if (!user) {
     return <LandingPage onSignIn={signInWithGoogle} />;
@@ -258,43 +260,74 @@ function AppContent() {
         onTabChange={(tabId) => {
           setActiveTab(tabId);
           setSearchQuery("");
-          setFilterStatus("all");
         }}
         onSearchChange={setSearchQuery}
-        onFilterChange={setFilterStatus}
         searchQuery={searchQuery}
-        filterStatus={filterStatus}
         badgeCounts={userRole === 'parent' ? parentBadgeCounts : childBadgeCounts}
+        childUsers={allUsers.filter(u => u.role === 'child')}
+        selectedKidId={selectedKidId}
+        onKidSelect={setSelectedKidId}
       />
       <main className="main-content">
         {activeTab === 'dashboard' && <Dashboard user={user} userRole={userRole} stats={dashboardStats} allUsers={allUsers} chores={chores} onNavigate={handleNavigateToChores} />}
         
-         {activeTab === 'chores' && userRole === 'child' && (
-          <>
-            <div className="sub-tabs-container">
-              <div className="sub-tabs">
-                <button 
-                  className={`sub-tab ${choreSubTab === 'assigned' ? 'active' : ''}`}
-                  onClick={() => setChoreSubTab('assigned')}
-                >
-                  My Chores <span className="sub-tab-count">{filteredChores.filter(c => c.assignedTo === user.uid).length}</span>
-                </button>
-                <button 
-                  className={`sub-tab ${choreSubTab === 'open' ? 'active' : ''}`}
-                  onClick={() => setChoreSubTab('open')}
-                >
-                  Open Chores <span className="sub-tab-count">{filteredChores.filter(c => !c.assignedTo).length}</span>
-                </button>
+          {activeTab === 'chores' && userRole === 'child' && (
+           <>
+             <div className="sub-tabs-container">
+               <div className="sub-tabs">
+                  <button 
+                    className={`sub-tab ${choreSubTab === 'assigned' ? 'active' : ''}`}
+                    onClick={() => setChoreSubTab('assigned')}
+                  >
+                    <ClipboardList size={16} /> My Chores <span className="sub-tab-count">{filteredChores.filter(c => c.assignedTo === user.uid && c.status !== 'pending_confirmation').length}</span>
+                  </button>
+                  <button 
+                    className={`sub-tab ${choreSubTab === 'open' ? 'active' : ''}`}
+                    onClick={() => setChoreSubTab('open')}
+                  >
+                    <ArrowRight size={16} /> Get Work <span className="sub-tab-count">{filteredChores.filter(c => !c.assignedTo).length}</span>
+                  </button>
+                  <button 
+                    className={`sub-tab ${choreSubTab === 'pending' ? 'active' : ''}`}
+                    onClick={() => setChoreSubTab('pending')}
+                  >
+                    <Clock size={16} /> Pending <span className="sub-tab-count">{filteredChores.filter(c => c.status === 'pending_confirmation').length}</span>
+                  </button>
+               </div>
+                {choreSubTab === 'assigned' && (
+                  <div className="sub-tab-filters">
+                    <button 
+                      className={`sub-tab-filter ${myChoresFilter === 'open' ? 'active' : ''}`}
+                      onClick={() => setMyChoresFilter('open')}
+                    >
+                      <Circle size={18} /> Open
+                    </button>
+                    <button 
+                      className={`sub-tab-filter ${myChoresFilter === 'completed' ? 'active' : ''}`}
+                      onClick={() => setMyChoresFilter('completed')}
+                    >
+                      <CheckCircle size={18} /> Completed
+                    </button>
+                  </div>
+                )}
               </div>
-            </div>
-            <ChoreList 
-              chores={choreSubTab === 'assigned' ? filteredChores.filter(c => c.assignedTo === user.uid) : filteredChores.filter(c => !c.assignedTo)} userRole={userRole} currentUser={user}
+             <ChoreList
+              chores={
+                choreSubTab === 'assigned' 
+                  ? filteredChores.filter(c => {
+                      if (c.assignedTo !== user.uid || c.status === 'pending_confirmation') return false;
+                      if (myChoresFilter === 'completed') return c.status === 'completed';
+                      return c.status !== 'completed';
+                    })
+                  : choreSubTab === 'open' ? filteredChores.filter(c => !c.assignedTo) :
+                  filteredChores.filter(c => c.status === 'pending_confirmation')
+              } userRole={userRole} currentUser={user}
               childUsers={allUsers.filter(u => u.role === 'child')}
               onClaim={handleClaimChore} onComplete={handleCompleteChore}
               onEdit={handleEditChore} onDelete={handleDeleteChore}
               onAssign={handleAssignChore} onConfirm={handleConfirmChore}
               onReject={handleRejectChore} onUnassign={handleUnassignWrapper}
-              activeTab={choreSubTab === 'assigned' ? 'my-chores' : 'open-chores'} error={error} />
+              activeTab={choreSubTab === 'assigned' ? 'my-chores' : choreSubTab === 'open' ? 'open-chores' : 'pending-approval'} error={error} />
           </>
         )}
 
@@ -310,21 +343,31 @@ function AppContent() {
                   className={`sub-tab ${choreSubTab === 'assigned' ? 'active' : ''}`}
                   onClick={() => setChoreSubTab('assigned')}
                 >
-                  Assigned <span className="sub-tab-count">{filteredChores.filter(c => c.assignedTo).length}</span>
+                  <UserCheck size={16} /> Assigned <span className="sub-tab-count">{filteredChores.filter(c => c.assignedTo && c.status !== 'pending_confirmation').length}</span>
                 </button>
                 <button 
                   className={`sub-tab ${choreSubTab === 'open' ? 'active' : ''}`}
                   onClick={() => setChoreSubTab('open')}
                 >
-                  Unassigned/Open Board <span className="sub-tab-count">{filteredChores.filter(c => !c.assignedTo).length}</span>
+                  <UserMinus size={16} /> Unassigned <span className="sub-tab-count">{filteredChores.filter(c => !c.assignedTo).length}</span>
+                </button>
+                <button 
+                  className={`sub-tab ${choreSubTab === 'pending' ? 'active' : ''}`}
+                  onClick={() => setChoreSubTab('pending')}
+                >
+                  <Clock size={16} /> Pending <span className="sub-tab-count">{filteredChores.filter(c => c.status === 'pending_confirmation').length}</span>
                 </button>
               </div>
                <button className="btn-primary" onClick={() => { setShowAddChore(true); setEditingChore(null); setNewChore({ title: '', description: '', dueDate: '', earnings: '', assignee: '', durationMin: '' }); }}>
-                <PlusCircle /> Add Chore
-              </button>
+                 <PlusCircle /> Add Chore
+               </button>
             </div>
             <ChoreList 
-              chores={choreSubTab === 'assigned' ? filteredChores.filter(c => c.assignedTo) : filteredChores.filter(c => !c.assignedTo)} userRole={userRole} currentUser={user}
+              chores={
+                choreSubTab === 'assigned' ? filteredChores.filter(c => c.assignedTo && c.status !== 'pending_confirmation') :
+                choreSubTab === 'open' ? filteredChores.filter(c => !c.assignedTo) :
+                filteredChores.filter(c => c.status === 'pending_confirmation')
+              } userRole={userRole} currentUser={user}
               childUsers={allUsers.filter(u => u.role === 'child')}
               onClaim={handleClaimChore} onComplete={handleCompleteChore}
               onEdit={handleEditChore} onDelete={handleDeleteChore}
@@ -362,7 +405,8 @@ function AppContent() {
 
       <Modal isOpen={showRedemptionModal} onClose={() => setShowRedemptionModal(false)} title="Request Redemption" size="sm">
         <p>Current Balance: {formatCurrency(allUsers.find(u => u.id === user.uid)?.balance || 0)}</p>
-        <input type="number" step="0.01" min="1" placeholder="Amount to redeem" 
+        <label htmlFor="redemption-amount">Amount to redeem</label>
+        <input type="number" id="redemption-amount" step="0.01" min="1" placeholder="Amount to redeem" 
           value={redemptionAmount} onChange={e => setRedemptionAmount(e.target.value)} className="modal-input" />
         <div className="modal-actions">
           <button className="btn-secondary" onClick={() => setShowRedemptionModal(false)}>Cancel</button>

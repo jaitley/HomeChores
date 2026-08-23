@@ -15,7 +15,7 @@ export const AddChoreForm = ({ newChore, setNewChore, onSubmit, onCancel, editin
       <h2><PlusCircle className="section-icon" /> {editingChore ? 'Edit Chore' : 'Add New Chore'}</h2>
       <form onSubmit={onSubmit} className="chore-form">
         <div className="form-group">
-          <label>Title *</label>
+          <label htmlFor="title">Title *</label>
           <input 
             type="text" 
             name="title" 
@@ -25,7 +25,7 @@ export const AddChoreForm = ({ newChore, setNewChore, onSubmit, onCancel, editin
           />
         </div>
         <div className="form-group">
-          <label>Description</label>
+          <label htmlFor="description">Description</label>
           <textarea 
             name="description" 
             value={newChore.description} 
@@ -35,7 +35,7 @@ export const AddChoreForm = ({ newChore, setNewChore, onSubmit, onCancel, editin
         </div>
         <div className="form-row">
           <div className="form-group">
-            <label>Due Date *</label>
+            <label htmlFor="dueDate">Due Date *</label>
             <input 
               type="date" 
               name="dueDate" 
@@ -47,7 +47,7 @@ export const AddChoreForm = ({ newChore, setNewChore, onSubmit, onCancel, editin
           </div>
           {!editingChore && (
             <div className="form-group">
-              <label>Est. Duration (min) *</label>
+              <label htmlFor="durationMin">Est. Duration (min) *</label>
               <input 
                 type="number" 
                 step="1" 
@@ -69,7 +69,7 @@ export const AddChoreForm = ({ newChore, setNewChore, onSubmit, onCancel, editin
         </div>
         <div className="form-row">
           <div className="form-group">
-            <label>Reward ($) *</label>
+            <label htmlFor="earnings">Reward ($) *</label>
             <input 
               type="number" 
               step="0.01" 
@@ -82,13 +82,13 @@ export const AddChoreForm = ({ newChore, setNewChore, onSubmit, onCancel, editin
           </div>
           {showCalc && (
             <div className="form-group">
-              <label>Est. Earnings</label>
+              <label htmlFor="est-earnings">Est. Earnings</label>
               <div className="readonly-field">${calculatedEarnings}</div>
             </div>
           )}
         </div>
         <div className="form-group">
-          <label>Assign to (optional)</label>
+          <label htmlFor="assignee">Assign to (optional)</label>
           <select 
             name="assignee" 
             value={newChore.assignee} 

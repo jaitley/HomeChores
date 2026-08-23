@@ -2,18 +2,20 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { 
   LayoutDashboard, ClipboardList, PlusCircle, 
-  UserCheck, Settings, PiggyBank, Search, Filter, DollarSign
+  UserCheck, Settings, PiggyBank, Search, DollarSign
 } from 'lucide-react';
+import { Avatar } from '../components/Avatar';
 
 export const TabNavigation = ({
   activeTab,
   userRole,
   onTabChange,
   onSearchChange,
-  onFilterChange,
   searchQuery = '',
-  filterStatus = 'all',
-  badgeCounts = {}
+  badgeCounts = {},
+  childUsers = [],
+  selectedKidId = null,
+  onKidSelect = () => {}
 }) => {
   const tabs = userRole === 'parent' 
     ? [
@@ -34,7 +36,7 @@ export const TabNavigation = ({
     <div className="tab-navigation-container">
       <nav className="tab-nav" role="tablist">
         {tabs.map(tab => (
-          <button key={tab.id} role="tab" aria-selected={activeTab === tab.id}
+          <button key={tab.id} role="tab" aria-selected={activeTab === tab.id} aria-controls="tab-panel"
             className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
             onClick={() => onTabChange(tab.id)}>
             <tab.icon className="tab-icon" /> {tab.label}
@@ -47,25 +49,28 @@ export const TabNavigation = ({
       
       {showControls && (
         <div className="tab-controls">
+          <div className="kid-filter-row">
+            {childUsers.map(kid => (
+              <button
+                key={kid.id}
+                className={`kid-filter-btn ${selectedKidId === kid.id ? 'active' : ''}`}
+                onClick={() => onKidSelect(selectedKidId === kid.id ? null : kid.id)}
+              >
+                <Avatar src={kid.photoURL} name={kid.displayName} size={32} />
+                <span className="kid-name">{(kid.displayName || '').split(' ')[0]}</span>
+              </button>
+            ))}
+          </div>
           <div className="search-box">
             <Search className="control-icon" />
-            <input 
-              type="text" 
-              placeholder="Search chores..." 
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-            />
-          </div>
-          
-          <div className="filter-box">
-            <Filter className="control-icon" />
-            <select value={filterStatus} onChange={(e) => onFilterChange(e.target.value)}>
-              <option value="all">All Statuses</option>
-              <option value="open">Open</option>
-              <option value="assigned">Assigned</option>
-              <option value="pending_confirmation">Pending Confirmation</option>
-              <option value="completed">Completed</option>
-            </select>
+          <label htmlFor="search-chores" className="sr-only">Search chores</label>
+          <input 
+            id="search-chores"
+            type="text" 
+            placeholder="Search chores..." 
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+          />
           </div>
         </div>
       )}
@@ -78,10 +83,11 @@ TabNavigation.propTypes = {
   userRole: PropTypes.oneOf(['parent', 'child']).isRequired,
   onTabChange: PropTypes.func.isRequired,
   onSearchChange: PropTypes.func.isRequired,
-  onFilterChange: PropTypes.func.isRequired,
   searchQuery: PropTypes.string,
-  filterStatus: PropTypes.string,
-  badgeCounts: PropTypes.object
+  badgeCounts: PropTypes.object,
+  childUsers: PropTypes.array,
+  selectedKidId: PropTypes.string,
+  onKidSelect: PropTypes.func
 };
 
 export default TabNavigation;
