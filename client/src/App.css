@@ -345,7 +345,8 @@ input, textarea, select {
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.55);
   color: var(--text-primary);
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
   outline: none;
 }
 
@@ -465,7 +466,10 @@ textarea {
   color: var(--text-primary);
   font-size: 1.125rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard),
+              box-shadow var(--duration-fast) var(--easing-standard),
+              transform var(--duration-fast) var(--easing-standard);
   min-width: 140px;
 }
 
@@ -575,7 +579,8 @@ textarea {
   background: var(--bg-secondary);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
 }
 
 .feature:hover {
@@ -608,7 +613,8 @@ textarea {
   border: 2px solid var(--color-mist);
   border-radius: var(--radius-lg);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
   box-shadow: var(--shadow-sm);
 }
 
@@ -786,7 +792,8 @@ textarea {
   border: 1px solid var(--color-joy);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
 }
 
 .btn-signout:hover {
@@ -859,7 +866,8 @@ textarea {
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
   white-space: nowrap;
   position: relative;
 }
@@ -925,7 +933,8 @@ textarea {
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
 }
 
 .sub-tab:hover {
@@ -937,6 +946,108 @@ textarea {
   color: var(--text-primary);
   background: var(--glass-bg-strong);
   box-shadow: 0 0 0 1px var(--glass-border-strong);
+}
+
+.sub-tab svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Sub-tab filters — centered, full-width, larger */
+.sub-tab-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  width: 100%;
+}
+
+.sub-tab-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  justify-content: center;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--easing-standard),
+              color var(--duration-fast) var(--easing-standard),
+              transform var(--duration-fast) var(--easing-standard);
+}
+
+.sub-tab-filter:hover {
+  color: var(--text-primary);
+  background: var(--glass-bg-soft);
+  transform: scale(1.02);
+}
+
+.sub-tab-filter:active {
+  transform: scale(0.98);
+}
+
+.sub-tab-filter.active {
+  color: var(--text-primary);
+  background: var(--glass-bg-strong);
+  box-shadow: 0 0 0 2px var(--color-joy);
+}
+
+.sub-tab-filter svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Kid filter row */
+.kid-filter-row {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+  scrollbar-width: thin;
+  width: 100%;
+}
+
+.kid-filter-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.kid-filter-btn:hover {
+  background: var(--glass-bg-soft);
+}
+
+.kid-filter-btn.active {
+  border-color: var(--color-joy);
+  background: var(--glass-bg-strong);
+}
+
+.kid-name {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  max-width: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kid-filter-btn.active .kid-name {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .sub-tab-count {
@@ -992,7 +1103,8 @@ textarea {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--color-mist);
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
   animation: slideUp 0.5s var(--easing-spring) both;
 }
 
@@ -1267,7 +1379,8 @@ textarea {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--color-mist);
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
 }
 
 .kid-card:hover {
@@ -1402,7 +1515,9 @@ textarea {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--color-mist);
-  transition: all var(--duration-normal) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard),
+              box-shadow var(--duration-fast) var(--easing-standard);
   animation: slideUp 0.4s var(--easing-spring) both;
 }
 
@@ -1442,21 +1557,24 @@ textarea {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 70%;
 }
 
 .chore-title-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
+  flex-wrap: wrap;
 }
 
 .chore-title-row h3 {
   font-size: var(--text-lg);
   font-weight: 600;
   color: var(--text-primary);
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   display: inline-flex;
   align-items: center;
@@ -1564,6 +1682,8 @@ textarea {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .status-badge.open {
@@ -1626,7 +1746,9 @@ textarea {
   font-size: var(--text-xs);
   font-weight: 600;
   cursor: pointer;
-  transition: all var(--duration-normal) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard),
+              box-shadow var(--duration-fast) var(--easing-standard);
 }
 
 .btn-primary-cta {
@@ -1670,6 +1792,7 @@ textarea {
   color: var(--color-joy);
   background: rgba(255, 107, 107, 0.08);
   border-radius: var(--radius-md);
+  white-space: normal;
 }
 
 .chore-action-dropdown {
@@ -1701,7 +1824,8 @@ textarea {
   color: var(--text-primary);
   font-size: var(--text-sm);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
 }
 
 .dropdown-item:hover {
@@ -1733,7 +1857,8 @@ textarea {
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
   box-shadow: var(--shadow-sm);
 }
 
@@ -1766,7 +1891,8 @@ textarea {
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
 }
 
 .btn-secondary:hover {
@@ -1791,7 +1917,8 @@ textarea {
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
 }
 
 .btn-danger:hover {
@@ -1810,7 +1937,8 @@ textarea {
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
 }
 
 .btn-success:hover {
@@ -1821,15 +1949,17 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
   border: none;
   border-radius: var(--radius-md);
   background: var(--bg-tertiary);
   color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
 }
 
 .btn-icon:hover {
@@ -1838,8 +1968,8 @@ textarea {
 }
 
 .btn-icon svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 
 .btn-icon.approve {
@@ -1917,7 +2047,8 @@ textarea {
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.55);
   color: var(--text-primary);
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
 }
 
 .form-group input:focus,
@@ -2096,7 +2227,8 @@ textarea {
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
 }
 
 .btn-penalty-apply:hover {
@@ -2128,7 +2260,8 @@ textarea {
   color: var(--text-secondary);
   cursor: pointer;
   border-radius: var(--radius-md);
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
   font-size: var(--text-xl);
 }
 
@@ -2238,7 +2371,8 @@ textarea {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--color-mist);
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
 }
 
 .kid-row:hover {
@@ -2399,10 +2533,60 @@ textarea {
   cursor: pointer;
 }
 
+/* Compact filter bar (search + status filter with merged icons) */
+.tab-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.search-box,
+.filter-box {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-md);
+  -webkit-backdrop-filter: blur(var(--blur-md)) saturate(160%);
+  backdrop-filter: blur(var(--blur-md)) saturate(160%);
+  color: var(--text-secondary);
+}
+
+.control-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.search-box input {
+  border: none;
+  background: transparent;
+  outline: none;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  min-width: 160px;
+  width: 100%;
+}
+
+.filter-box select {
+  border: none;
+  background: transparent;
+  outline: none;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  padding-right: var(--space-1);
+}
+
 .admin-actions {
   display: flex;
   flex-direction: row;
-  justify-content: space-around;
+  justify-content: flex-start;
   align-items: center;
   gap: var(--space-2);
 }
@@ -2455,35 +2639,44 @@ textarea {
   line-height: 1;
 }
 
-.account-tabs {
+.account-filter-toggles {
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-2);
   padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--glass-border);
   margin-top: var(--space-4);
 }
 
-.account-tab {
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-secondary);
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
   cursor: pointer;
   transition: all var(--duration-fast) var(--easing-standard);
 }
 
-.account-tab:hover {
+.filter-toggle:hover {
+  border-color: var(--glass-border-strong);
   color: var(--text-primary);
-  background: var(--color-mist);
 }
 
-.account-tab.active {
-  color: var(--color-joy);
-  background: var(--gradient-joy);
+.filter-toggle.active {
   color: white;
+  border-color: transparent;
+}
+
+.filter-toggle:first-child.active {
+  background: var(--color-mint);
+}
+
+.filter-toggle:last-child.active {
+  background: var(--color-joy);
 }
 
 .transactions-list {
@@ -2502,7 +2695,8 @@ textarea {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--color-mist);
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
 }
 
 .transaction-item:hover {
@@ -2517,9 +2711,22 @@ textarea {
   border-left: 4px solid var(--color-joy);
 }
 
+.transaction-item.redemption-pending {
+  border-left: 4px solid #f59e0b;
+}
+
+.transaction-item.redemption-approved {
+  border-left: 4px solid var(--color-mint);
+}
+
+.transaction-item.redemption-rejected {
+  border-left: 4px solid var(--color-ruby, #ef4444);
+}
+
 .tx-icon {
   width: 20px;
   height: 20px;
+  flex-shrink: 0;
 }
 
 .tx-icon.credit {
@@ -2528,6 +2735,50 @@ textarea {
 
 .tx-icon.debit {
   color: var(--color-joy);
+}
+
+.tx-icon-wrapper {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.tx-icon-wrapper .tx-icon {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.tx-status-badge {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  border: 1px solid var(--glass-border);
+}
+
+.tx-status-badge.status-pending {
+  color: #f59e0b;
+}
+
+.tx-status-badge.status-approved {
+  color: var(--color-mint);
+}
+
+.tx-status-badge.status-rejected {
+  color: #ef4444;
+}
+
+.tx-status-badge svg {
+  width: 10px;
+  height: 10px;
 }
 
 .tx-details {
@@ -2811,6 +3062,57 @@ textarea {
   .transaction-item {
     padding: var(--space-3);
   }
+
+  /* Mobile: keep top filters (search + status) on a single row */
+  .tab-controls {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+
+  .search-box,
+  .filter-box {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .search-box input,
+  .filter-box select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* Mobile: sub-tabs scroll horizontally so "Pending Approval" is never cut off */
+  .all-chores-header {
+    gap: var(--space-2);
+  }
+
+  .all-chores-header .btn-primary {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .sub-tabs {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sub-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* Mobile: chore-card actions wrap below instead of overflowing the card */
+  .chore-card-inner {
+    flex-wrap: wrap;
+  }
+
+  .chore-card-actions {
+    flex: 1 1 100%;
+    max-width: 100%;
+    justify-content: flex-end;
+  }
 }
 
 /* ============================================
@@ -2826,7 +3128,7 @@ button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: none;
+  /* focus ring provided by :focus-visible + element-specific box-shadow */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2944,7 +3246,8 @@ select:focus-visible {
   border: 1px solid var(--color-mist);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all var(--duration-fast) var(--easing-standard);
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-primary);

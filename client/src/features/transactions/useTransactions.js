@@ -7,6 +7,7 @@ import {
   orderBy, 
   getDocs, 
   getDoc,
+  onSnapshot,
   addDoc, 
   updateDoc, 
   doc,
@@ -44,26 +45,25 @@ export const useTransactions = ({ user, userRole }) => {
 
 export const useRedemptionRequests = ({ user, userRole }) => {
   const [redemptionRequests, setRedemptionRequests] = useState([]);
+  const [error, setError] = useState(null);
 
-  const loadRedemptionRequests = useCallback(async () => {
-    if (!user) return;
-    try {
-      const q = userRole === 'parent'
-        ? query(collection(db, 'redemption_requests'), orderBy('createdAt', 'desc'))
-        : query(collection(db, 'redemption_requests'), where('userId', '==', user.uid), orderBy('createdAt', 'desc'));
-      const snapshot = await getDocs(q);
+  const loadRedemptionRequests = useCallback(() => {
+    setError(null);
+    if (!user) return () => {};
+    const q = userRole === 'parent'
+      ? query(collection(db, 'redemption_requests'), orderBy('createdAt', 'desc'))
+      : query(collection(db, 'redemption_requests'), where('userId', '==', user.uid), orderBy('createdAt', 'desc'));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
       const reqs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setRedemptionRequests(reqs);
-    } catch (error) {
-      console.error('Error loading redemption requests', error);
-    }
+      setError(null);
+    }, (error) => { console.error('Error loading redemption requests', error); setError(error); });
+    return unsubscribe;
   }, [user, userRole]);
 
   useEffect(() => {
-    if (user) {
-      loadRedemptionRequests();
-    }
-  }, [user, userRole, loadRedemptionRequests]);
+    return loadRedemptionRequests();
+  }, [loadRedemptionRequests]);
 
   const handleRequestRedemption = async (amount, userData) => {
     if (!user || userRole !== 'child') return;
@@ -72,7 +72,6 @@ export const useRedemptionRequests = ({ user, userRole }) => {
         userId: user.uid, userName: user.displayName, amount, status: 'pending',
         createdAt: new Date()
       });
-      await loadRedemptionRequests();
     } catch (error) {
       console.error('Error requesting redemption', error);
       throw error;
@@ -96,7 +95,6 @@ export const useRedemptionRequests = ({ user, userRole }) => {
       } else {
         await updateDoc(reqRef, { status: 'rejected', processedAt: new Date(), processedBy: user.uid });
       }
-      await loadRedemptionRequests();
     } catch (error) {
       console.error('Error processing redemption', error);
       throw error;
@@ -107,6 +105,7 @@ export const useRedemptionRequests = ({ user, userRole }) => {
     redemptionRequests,
     loadRedemptionRequests,
     handleRequestRedemption,
-    handleProcessRedemption
+    handleProcessRedemption,
+    error
   };
 };

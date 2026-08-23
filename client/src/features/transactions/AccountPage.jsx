@@ -1,76 +1,127 @@
+import { useState, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { PiggyBank, ArrowDownLeft, History } from 'lucide-react';
+import { PiggyBank, ArrowDownLeft, ArrowUpRight, History, Clock, CheckCircle, XCircle, Banknote } from 'lucide-react';
 import { EmptyState } from '../../shared/components/EmptyState';
-import { TransactionIcon } from '../../shared/utils/transaction';
+import { getTransactionClass } from '../../shared/utils/transaction';
 import { formatCurrency, formatDateTime } from '../../shared/utils/formatters';
 
-export const AccountPage = ({ 
-  user, 
-  transactions, 
-  redemptionRequests, 
-  balance, 
+export const AccountPage = ({
+  user,
+  transactions,
+  redemptionRequests,
+  balance,
   onRequestRedemption,
-  redemptionAmount, 
+  redemptionAmount,
   setRedemptionAmount,
-  showRedemptionModal, 
-  setShowRedemptionModal 
-}) => (
-  <div className="form-container">
-    <div className="account-header">
-      <div className="balance-card">
-        <PiggyBank className="balance-icon" />
-        <div>
-          <span className="balance-label">Current Balance</span>
-          <span className="balance-amount-large">{formatCurrency(balance)}</span>
+  showRedemptionModal,
+  setShowRedemptionModal
+}) => {
+  const [showEarnings, setShowEarnings] = useState(true);
+  const [showWithdrawals, setShowWithdrawals] = useState(true);
+
+  const unifiedList = useMemo(() => {
+    const earnings = transactions
+      .filter(tx => tx.amount >= 0)
+      .map(tx => ({ ...tx, _kind: 'earning' }));
+
+    const withdrawals = transactions
+      .filter(tx => tx.amount < 0)
+      .map(tx => ({ ...tx, _kind: 'withdrawal' }));
+
+    const redemptions = redemptionRequests.map(req => ({
+      id: req.id,
+      _kind: 'redemption',
+      amount: -(req.amount || 0),
+      description: 'Withdrawal',
+      createdAt: req.createdAt,
+      status: req.status
+    }));
+
+    return [...earnings, ...withdrawals, ...redemptions]
+      .sort((a, b) => {
+        const aTime = a.createdAt?.toMillis?.() || a.createdAt || 0;
+        const bTime = b.createdAt?.toMillis?.() || b.createdAt || 0;
+        return bTime - aTime;
+      });
+  }, [transactions, redemptionRequests]);
+
+  const filteredList = useMemo(() => {
+    if (showEarnings && showWithdrawals) return unifiedList;
+    if (showEarnings) return unifiedList.filter(item => item.amount >= 0);
+    if (showWithdrawals) return unifiedList.filter(item => item.amount < 0);
+    return unifiedList;
+  }, [unifiedList, showEarnings, showWithdrawals]);
+
+  const TransactionDirectionIcon = ({ item }) => {
+    if (item._kind === 'redemption') {
+      return (
+        <div className="tx-icon-wrapper">
+          <ArrowUpRight className="tx-icon debit" />
+          <span className={`tx-status-badge status-${item.status}`}>
+            {item.status === 'pending' && <Clock size={10} />}
+            {item.status === 'approved' && <CheckCircle size={10} />}
+            {item.status === 'rejected' && <XCircle size={10} />}
+          </span>
         </div>
+      );
+    }
+    if (item.amount >= 0) {
+      return <ArrowDownLeft className="tx-icon credit" />;
+    }
+    return <ArrowUpRight className="tx-icon debit" />;
+  };
+
+  return (
+    <div className="form-container">
+      <div className="account-header">
+        <div className="balance-card">
+          <PiggyBank className="balance-icon" />
+          <div>
+            <span className="balance-label">Current Balance</span>
+            <span className="balance-amount-large">{formatCurrency(balance)}</span>
+          </div>
+        </div>
+        <button className="btn-primary" onClick={() => setShowRedemptionModal(true)}>
+          <Banknote /> Redeem
+        </button>
       </div>
-      <button className="btn-primary" onClick={() => setShowRedemptionModal(true)}>
-        <ArrowDownLeft /> Redeem
-      </button>
-    </div>
-    
-    <div className="account-tabs">
-      <button className="account-tab active">Transactions</button>
-      <button className="account-tab">Redemption History</button>
-    </div>
 
-    <div className="transactions-list">
-      {transactions.length === 0 ? (
-        <EmptyState icon={History} title="No transactions yet" message="Complete chores to earn rewards!" />
-      ) : (
-        transactions.map(tx => (
-          <div key={tx.id} className={`transaction-item ${tx.amount >= 0 ? 'credit' : 'debit'}`}>
-            <TransactionIcon type={tx.type} />
-            <div className="tx-details">
-              <strong>{tx.description}</strong>
-              <span className="tx-date">{formatDateTime(tx.createdAt)}</span>
-            </div>
-            <span className={`tx-amount ${tx.amount >= 0 ? 'credit' : 'debit'}`}>
-              {tx.amount >= 0 ? '+' : ''}{formatCurrency(tx.amount)}
-            </span>
-          </div>
-        ))
-      )}
-    </div>
+      <div className="account-filter-toggles">
+        <button
+          className={`filter-toggle ${showEarnings ? 'active' : ''}`}
+          onClick={() => setShowEarnings(!showEarnings)}
+        >
+          <ArrowDownLeft size={16} /> Earnings
+        </button>
+        <button
+          className={`filter-toggle ${showWithdrawals ? 'active' : ''}`}
+          onClick={() => setShowWithdrawals(!showWithdrawals)}
+        >
+          <ArrowUpRight size={16} /> Withdrawals
+        </button>
+      </div>
 
-    <div className="redemption-requests">
-      <h3>Redemption Requests</h3>
-      {redemptionRequests.length === 0 ? (
-        <EmptyState icon={History} title="No redemption requests" message="Request a redemption to see it here." />
-      ) : (
-        redemptionRequests.map(req => (
-          <div key={req.id} className={`redemption-item ${req.status}`}>
-            <div className="redemption-info">
-              <strong>${req.amount.toFixed(2)}</strong>
-              <span className="redemption-status">{req.status}</span>
-              <span className="redemption-date">{formatDateTime(req.createdAt)}</span>
+      <div className="transactions-list">
+        {filteredList.length === 0 ? (
+          <EmptyState icon={History} title="No transactions" message="Nothing to show here yet." />
+        ) : (
+          filteredList.map(item => (
+            <div key={`${item._kind}-${item.id}`} className={`transaction-item ${getTransactionClass(item.amount)} ${item._kind === 'redemption' ? 'redemption-' + item.status : ''}`}>
+              <TransactionDirectionIcon item={item} />
+              <div className="tx-details">
+                <strong>{item.description}{item._kind === 'redemption' ? ` — ${item.status}` : ''}</strong>
+                <span className="tx-date">{formatDateTime(item.createdAt)}</span>
+              </div>
+              <span className={`tx-amount ${getTransactionClass(item.amount)}`}>
+                {item.amount >= 0 ? '+' : ''}{formatCurrency(item.amount)}
+              </span>
             </div>
-          </div>
-        ))
-      )}
+          ))
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 AccountPage.propTypes = {
   user: PropTypes.shape({
