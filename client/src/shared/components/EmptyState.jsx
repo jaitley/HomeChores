@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 
 export const EmptyState = ({ icon: Icon, title, message, action }) => (
   <div className="empty-state">
-    <Icon className="empty-icon" />
+    <Icon className="empty-icon" aria-hidden="true" />
     <h3>{title}</h3>
     <p>{message}</p>
     {action && <button className="btn-primary" onClick={action.onClick}>{action.label}</button>}

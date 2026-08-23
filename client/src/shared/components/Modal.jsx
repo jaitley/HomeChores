@@ -2,12 +2,13 @@ import PropTypes from 'prop-types';
 
 export const Modal = ({ isOpen, onClose, title, children, size = 'md' }) => {
   if (!isOpen) return null;
+  const titleId = 'modal-title-' + Math.random().toString(36).slice(2, 9);
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className={`modal-container ${size}`} onClick={e => e.stopPropagation()}>
+      <div className={`modal-container ${size}`} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="modal-header">
-          <h2>{title}</h2>
-          <button className="modal-close" onClick={onClose}>×</button>
+          <h2 id={titleId}>{title}</h2>
+          <button className="modal-close" onClick={onClose} aria-label="Close">×</button>
         </div>
         <div className="modal-body">{children}</div>
       </div>

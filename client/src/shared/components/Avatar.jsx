@@ -5,7 +5,7 @@ export const Avatar = ({ src, name, size = 40, className = '' }) => {
   const style = { '--avatar-size': `${size}px` };
 
   if (src) {
-    return <img src={src} alt={name || 'User'} className={`avatar avatar--img ${className}`} style={style} />;
+    return <img src={src} alt={name || 'User'} className={`avatar avatar--img ${className}`} style={style} width={size} height={size} />;
   }
   return (
     <div className={`avatar avatar--fallback ${className}`} style={style}>

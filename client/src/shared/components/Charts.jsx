@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 export const SimpleBarChart = ({ labels, data }) => {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  if (!mounted) return <div className="simple-bar-chart"><div className="chart-placeholder">Loading...</div></div>;
+  if (!mounted) return <div className="simple-bar-chart"><div className="chart-placeholder">Loading…</div></div>;
   if (!labels || !data || labels.length === 0) return <div className="empty-state"><p>No chart data</p></div>;
   const maxVal = Math.max(...data.flatMap(d => d.data), 1);
   return (
@@ -53,13 +53,13 @@ SimpleBarChart.propTypes = {
 export const SimpleDoughnutChart = ({ data, labels, colors }) => {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  if (!mounted) return <div className="simple-doughnut-chart"><div className="chart-placeholder">Loading...</div></div>;
+  if (!mounted) return <div className="simple-doughnut-chart"><div className="chart-placeholder">Loading…</div></div>;
   if (!data || data.length === 0) return <div className="empty-state"><p>No chart data</p></div>;
   const total = data.reduce((a, b) => a + b, 0);
   if (total === 0) return <div className="empty-state"><p>No chart data</p></div>;
   return (
     <div className="simple-doughnut-chart">
-      <svg viewBox="0 0 200 200" className="doughnut-svg">
+      <svg viewBox="0 0 200 200" className="doughnut-svg" role="img" aria-label="Doughnut chart">
         <circle cx="100" cy="100" r="80" fill="none" stroke="#e5e7eb" strokeWidth="32" />
         {data.map((val, i) => {
           const percentage = val / total;
@@ -97,7 +97,7 @@ export const SimpleDoughnutChart = ({ data, labels, colors }) => {
 export const SimpleLineChart = ({ labels, datasets }) => {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  if (!mounted) return <div className="simple-line-chart"><div className="chart-placeholder">Loading...</div></div>;
+  if (!mounted) return <div className="simple-line-chart"><div className="chart-placeholder">Loading…</div></div>;
   if (!labels || !datasets || labels.length === 0) return <div className="empty-state"><p>No chart data</p></div>;
 
   const maxVal = Math.max(...datasets.flatMap(d => d.data), 1);
@@ -117,7 +117,7 @@ export const SimpleLineChart = ({ labels, datasets }) => {
 
   return (
     <div className="simple-line-chart">
-      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="line-chart-svg">
+      <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="line-chart-svg" role="img" aria-label="Line chart">
         {Array.from({ length: 5 }).map((_, i) => {
           const y = padding + (i / 4) * (chartHeight - padding * 2);
           return (

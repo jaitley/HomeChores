@@ -25,6 +25,7 @@ const formatLastLogin = (lastLogin) => {
 
 export const AdminPanel = ({ users, chores, onPromote, onDemote, onApplyPenalty }) => {
   const [selectedKid, setSelectedKid] = useState(null);
+  const [penaltyValues, setPenaltyValues] = useState({});
   const sortedUsers = useMemo(() => {
     return [...users].sort((a, b) => {
       const aLast = a.lastLogin?.toDate ? a.lastLogin.toDate() : new Date(a.lastLogin || 0);
@@ -53,9 +54,9 @@ export const AdminPanel = ({ users, chores, onPromote, onDemote, onApplyPenalty 
             {u.role === 'parent' && <span className="user-balance">—</span>}
             <span className="user-balance last-login">{formatLastLogin(u.lastLogin)}</span>
             <div className="admin-actions">
-              {u.role === 'child' && <button className="btn-icon" onClick={() => onPromote(u.id)} title="Promote to Parent"><Crown /></button>}
-              {u.role === 'parent' && users.filter(x => x.role === 'parent').length > 1 && <button className="btn-icon" onClick={() => onDemote(u.id)} title="Demote to Child"><UserMinus /></button>}
-              <button className="btn-icon" onClick={() => setSelectedKid(u)} title="View Details"><Eye /></button>
+              {u.role === 'child' && <button className="btn-icon" onClick={() => onPromote(u.id)}><Crown /> Promote</button>}
+              {u.role === 'parent' && users.filter(x => x.role === 'parent').length > 1 && <button className="btn-icon" onClick={() => onDemote(u.id)}><UserMinus /> Demote</button>}
+              <button className="btn-icon" onClick={() => setSelectedKid(u)}><Eye /> View</button>
             </div>
           </div>
         ))}
@@ -86,17 +87,17 @@ export const AdminPanel = ({ users, chores, onPromote, onDemote, onApplyPenalty 
               chores.filter(c => c.assignedTo === selectedKid.id && c.status !== 'completed').map(chore => (
                 <div key={chore.id} className="penalty-row">
                   <span className="penalty-chore-title">{chore.title}</span>
-                  <input type="number" min="0" step="0.01" placeholder="Penalty $" className="penalty-input" data-chore-id={chore.id} />
-                  <button className="btn-penalty-apply" data-chore-id={chore.id} onClick={() => {
-                    const input = document.querySelector(`.penalty-input[data-chore-id="${chore.id}"]`);
-                    const amount = parseFloat(input?.value);
-                    if (isNaN(amount) || amount <= 0) {
-                      alert('Please enter a valid penalty amount');
-                      return;
-                    }
-                    onApplyPenalty(chore.id, amount);
-                    input.value = '';
-                  }}>Apply</button>
+                   <label htmlFor={`penalty-${chore.id}`} className="sr-only">Penalty amount</label>
+                   <input id={`penalty-${chore.id}`} type="number" min="0" step="0.01" placeholder="Penalty $" className="penalty-input" value={penaltyValues[chore.id] || ''} onChange={e => setPenaltyValues(prev => ({...prev, [chore.id]: e.target.value}))} />
+                   <button className="btn-penalty-apply" onClick={() => {
+                     const amount = parseFloat(penaltyValues[chore.id]);
+                     if (isNaN(amount) || amount <= 0) {
+                       alert('Please enter a valid penalty amount');
+                       return;
+                     }
+                     onApplyPenalty(chore.id, amount);
+                     setPenaltyValues(prev => ({...prev, [chore.id]: ''}));
+                   }}>Apply</button>
                 </div>
               ))
             )}
@@ -155,8 +156,8 @@ export const RedemptionRequestsPage = ({ requests, allUsers, onProcess }) => {
               <span className="user-balance">{formatDateTime(req.createdAt)}</span>
               {req.status === 'pending' && (
                 <div className="admin-actions">
-                  <button className="btn-icon approve" onClick={() => onProcess(req.id, true)} title="Approve"><CheckCircle /></button>
-                  <button className="btn-icon reject" onClick={() => onProcess(req.id, false)} title="Reject"><XCircle /></button>
+                  <button className="btn-icon approve" onClick={() => onProcess(req.id, true)}><CheckCircle /> Approve</button>
+                  <button className="btn-icon reject" onClick={() => onProcess(req.id, false)}><XCircle /> Reject</button>
                 </div>
               )}
             </div>
