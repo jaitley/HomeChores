@@ -37,6 +37,7 @@ import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 import { LandingPage } from './features/auth/LandingPage';
 import { RoleSelection } from './features/auth/RoleSelection';
 import { useChores } from './features/chores/useChores';
+import { useChoreSuggestions } from './features/chores/useChoreSuggestions';
 import { ChoreList, AddChoreForm } from './features/chores';
 import { Dashboard } from './features/dashboard/Dashboard';
 import { AdminPanel, RedemptionRequestsPage } from './features/users/UserManagement';
@@ -84,6 +85,9 @@ function AppContent() {
   const [choreSubTab, setChoreSubTab] = useState('assigned');
   const [myChoresFilter, setMyChoresFilter] = useState('open');
   const [selectedKidId, setSelectedKidId] = useState(null);
+  const [saveAsSuggestion, setSaveAsSuggestion] = useState(false);
+
+  const { suggestions, addSuggestion, deleteSuggestion } = useChoreSuggestions({ user, userRole });
 
   useEffect(() => {
     if (activeTab === 'all-chores' || activeTab === 'chores') {
@@ -169,10 +173,19 @@ function AppContent() {
         await handleUpdateChore(editingChore.id, newChore);
       } else {
         await handleAddChore(newChore);
+        if (saveAsSuggestion) {
+          await addSuggestion({
+            title: newChore.title,
+            description: newChore.description || '',
+            durationMin: newChore.durationMin || 0,
+            category: 'custom'
+          });
+        }
       }
-      setNewChore({ title: '', description: '', dueDate: '', earnings: '', assignee: '' });
+      setNewChore({ title: '', description: '', dueDate: '', earnings: '', assignee: '', durationMin: '' });
       setShowAddChore(false);
       setEditingChore(null);
+      setSaveAsSuggestion(false);
        setActiveTab(userRole === 'parent' ? 'all-chores' : 'chores');
     } catch (error) {
       logError('Error adding/updating chore', error);
@@ -335,8 +348,24 @@ function AppContent() {
           <>
             {showAddChore && <AddChoreForm 
               newChore={newChore} setNewChore={setNewChore}
-              onSubmit={handleAddChoreSubmit} onCancel={() => { setShowAddChore(false); setEditingChore(null); }}
-              editingChore={editingChore} children={allUsers.filter(u => u.role === 'child')} />}
+              onSubmit={handleAddChoreSubmit} onCancel={() => { setShowAddChore(false); setEditingChore(null); setSaveAsSuggestion(false); }}
+              editingChore={editingChore} children={allUsers.filter(u => u.role === 'child')}
+              suggestions={suggestions}
+              onSelectSuggestion={(s) => {
+                setNewChore({
+                  title: s.title || '',
+                  description: s.description || '',
+                  dueDate: '', earnings: s.earnings?.toString() || '',
+                  durationMin: s.durationMin?.toString() || '',
+                  assignee: ''
+                });
+              }}
+              onAddSuggestion={() => { setShowAddChore(true); setEditingChore(null); setNewChore({ title: '', description: '', dueDate: '', earnings: '', assignee: '', durationMin: '' }); }}
+              onDeleteSuggestion={deleteSuggestion}
+              saveAsSuggestion={saveAsSuggestion}
+              setSaveAsSuggestion={setSaveAsSuggestion}
+              currentUser={user}
+            />}
             <div className="all-chores-header">
               <div className="sub-tabs">
                 <button 
@@ -358,7 +387,7 @@ function AppContent() {
                   <Clock size={16} /> Pending <span className="sub-tab-count">{filteredChores.filter(c => c.status === 'pending_confirmation').length}</span>
                 </button>
               </div>
-               <button className="btn-primary" onClick={() => { setShowAddChore(true); setEditingChore(null); setNewChore({ title: '', description: '', dueDate: '', earnings: '', assignee: '', durationMin: '' }); }}>
+               <button className="btn-primary" onClick={() => { setShowAddChore(true); setEditingChore(null); setNewChore({ title: '', description: '', dueDate: '', earnings: '', assignee: '', durationMin: '' }); setSaveAsSuggestion(false); }}>
                  <PlusCircle /> Add Chore
                </button>
             </div>

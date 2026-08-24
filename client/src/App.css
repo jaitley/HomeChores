@@ -3169,6 +3169,113 @@ select:focus-visible {
   border-left: 4px solid var(--color-sunshine);
 }
 
+/* ============================================
+   Suggested Chores
+   ============================================ */
+
+.suggested-chores-section {
+  margin-top: var(--space-6);
+}
+
+.suggested-chores-section h3 {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-3);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.suggestions-list {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+  -webkit-overflow-scrolling: touch;
+}
+
+.suggestion-card {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--easing-standard),
+              border-color var(--duration-fast) var(--easing-standard),
+              box-shadow var(--duration-fast) var(--easing-standard);
+  white-space: nowrap;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.suggestion-card:hover {
+  background: var(--glass-bg-strong);
+  border-color: var(--glass-border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.suggestion-title {
+  font-weight: 600;
+}
+
+.suggestion-meta {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.suggestion-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--easing-standard),
+              color var(--duration-fast) var(--easing-standard);
+  margin-left: var(--space-1);
+}
+
+.suggestion-delete:hover {
+  background: rgba(255, 107, 107, 0.12);
+  color: var(--color-joy);
+}
+
+.suggestion-add {
+  border-style: dashed;
+  color: var(--text-secondary);
+}
+
+.suggestion-add:hover {
+  color: var(--text-primary);
+}
+
+.suggestion-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.suggestion-checkbox input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-sky);
+  cursor: pointer;
+}
+
 .chore-card[data-compact="true"] {
   padding: var(--space-3) var(--space-4);
   gap: var(--space-2);

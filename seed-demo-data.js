@@ -69,6 +69,7 @@ async function seedData() {
   await clearCollection('chores');
   await clearCollection('transactions');
   await clearCollection('redemption_requests');
+  await clearCollection('choreSuggestions');
 
   const knownUsers = [
     { uid: '5UTMjxZG1jO8lolv6t3gmMB9Lew1', displayName: 'Alisha Jaitley', email: 'alisha.jaitley@gmail.com', photoURL: 'https://lh3.googleusercontent.com/a-/ALV-UjXBlwlZE7TDOru3jJCe85agf7uidlCLxpAvZFcKJfoadQzG9a-V6gNSYdOWkShrWBj-6NS1FgXx7MqCwUDWw6EO21j1lRBy9S5olFbL_TiPS7pRYXQWqaniAb6lMkEarTjAdxF6L1s1KEK5jZuTA5tVHkqVjKLw6kCKumc9pSfVlPSXcH7n9hRSHLSEOSk7M8yhg1vRJsycdwCQIKbfFV8r52r1I0-PcA4gGg9Lot6XeLCC-fy6fyzkXO0jNOc8w21d7DKLgLqSqMaCVa8fESkI3KWbvBB1eRGd0vha4azsUBEChNk6G76iST9ZiYNZjBwoj80QpHYYnfStHLmexogrnQkRALLpbn8LnhKEnA797VTaNr1tN-2YzAKCpkAvSzbQph8t3OpOuKP0eCZFNVqs-J6K_t9Ok5NvkozciFqqFjvAJFMSmJqgKovknPEMrT9dsTepfi5FDg3991-kimnASL85pGeLtzeBAFV2KDpr2aZnvKK_g9eH-y5x-JSLdROnAIGCtIdXrrgJJEFFzfzLq1OKtUBkJBQiuaC9tO8H5LRH1flVG3nX_fwW3LP2r8hcJnu7i7hUn8kWJc2SQvtbaPzUPq3cRO2Hq9jGHoEWytxojvJKYgnMsP_KNVtj38yTi8YRNwWvHY6tKgyTzJmUj8lXx_RtL1cUpE3qT2L6ZbPU3YaLxT7bFkPtKjeu15Khx2uSW4xGx0u6fRo1w3xKx8RjVw-Gk1Vt6uRpwb3MnK38w6K3lQmM5vr-HqCf0R1YQWtBHBLFftjfYeCf5UtjSyPw2Lce_D7nLBNrLDkRKrgQW3w8YtDG3OOZU0dSPtj5kkcrCPlB0HUpg5F4fEFFv0KSpXbMhDN80YIwXVYkzMEzE86pU0A6jZ_5VMpORI-QTVMYg9-TGJQq0w8s_xCQjC-xfOOY3F2u_qQzL4g0g6w0FxuP7wCkq9KVWVqM1KnxZQ3x3KkqhJG3S2JQjfYTlJ0XRlJ5gRwnXqJQ2k_3OltJuF8rN3NSZnqDB8N2wQm1q80Ch7y2kL4YlM7nHlMh8lTLT8tZUtvqTqYOgkLlTcLWvqU3pHqYHk3DnUxC5NxYqTKEGkNSwVnQq6gF_1s6t6UQo' },
@@ -112,6 +113,24 @@ async function seedData() {
   }
 
   const parentId = parentIds[0];
+
+  console.log('Seeding chore suggestions...');
+  const suggestionBatch = db.batch();
+  CHORE_DEFINITIONS.forEach((def, i) => {
+    suggestionBatch.set(db.collection('choreSuggestions').doc(), {
+      title: def.title,
+      description: '',
+      durationMin: def.durationMin,
+      earnings: getEarnings(def.durationMin),
+      category: def.category,
+      isDefault: true,
+      createdBy: '',
+      createdAt: Timestamp.fromDate(new Date()),
+      sortOrder: i
+    });
+  });
+  suggestionBatch.set(db.collection('choreSuggestions').doc('__seeded__'), { initialized: true });
+  await suggestionBatch.commit();
 
   console.log('Seeding chores for 4 trailing weeks...');
   const batchSize = 500;

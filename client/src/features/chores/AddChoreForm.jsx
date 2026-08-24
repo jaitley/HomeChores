@@ -1,9 +1,9 @@
 import PropTypes from 'prop-types';
 import { PlusCircle } from 'lucide-react';
+import { WAGE_PER_MINUTE } from '../../shared/constants/choreSuggestions';
+import { SuggestedChores } from './SuggestedChores';
 
-const WAGE_PER_MINUTE = 15 / 60;
-
-export const AddChoreForm = ({ newChore, setNewChore, onSubmit, onCancel, editingChore, children }) => {
+export const AddChoreForm = ({ newChore, setNewChore, onSubmit, onCancel, editingChore, children, suggestions, onSelectSuggestion, onAddSuggestion, onDeleteSuggestion, saveAsSuggestion, setSaveAsSuggestion, currentUser }) => {
   const durationMin = newChore.durationMin ? parseFloat(newChore.durationMin) : '';
   const calculatedEarnings = typeof durationMin === 'number' && !isNaN(durationMin)
     ? (Math.round(durationMin * WAGE_PER_MINUTE * 100) / 100).toFixed(2)
@@ -13,6 +13,15 @@ export const AddChoreForm = ({ newChore, setNewChore, onSubmit, onCancel, editin
   return (
     <div className="form-container">
       <h2><PlusCircle className="section-icon" /> {editingChore ? 'Edit Chore' : 'Add New Chore'}</h2>
+      {!editingChore && suggestions && suggestions.length > 0 && (
+        <SuggestedChores
+          suggestions={suggestions}
+          onSelect={onSelectSuggestion}
+          onAdd={onAddSuggestion}
+          onDelete={onDeleteSuggestion}
+          user={currentUser}
+        />
+      )}
       <form onSubmit={onSubmit} className="chore-form">
         <div className="form-group">
           <label htmlFor="title">Title *</label>
@@ -98,6 +107,15 @@ export const AddChoreForm = ({ newChore, setNewChore, onSubmit, onCancel, editin
             {children.map(child => <option key={child.id} value={child.id}>{child.displayName}</option>)}
           </select>
         </div>
+        {!editingChore && (
+          <div className="form-group">
+            <label className="suggestion-checkbox">
+              <input type="checkbox" checked={saveAsSuggestion}
+                onChange={e => setSaveAsSuggestion(e.target.checked)} />
+              Save as a suggestion for future use
+            </label>
+          </div>
+        )}
         <div className="form-actions">
           <button type="button" className="btn-secondary" onClick={onCancel}>Cancel</button>
           <button type="submit" className="btn-primary">{editingChore ? 'Update Chore' : 'Add Chore'}</button>
@@ -125,10 +143,24 @@ AddChoreForm.propTypes = {
   children: PropTypes.arrayOf(PropTypes.shape({
     id: PropTypes.string.isRequired,
     displayName: PropTypes.string.isRequired
-  }))
+  })),
+  suggestions: PropTypes.array,
+  onSelectSuggestion: PropTypes.func,
+  onAddSuggestion: PropTypes.func,
+  onDeleteSuggestion: PropTypes.func,
+  saveAsSuggestion: PropTypes.bool,
+  setSaveAsSuggestion: PropTypes.func,
+  currentUser: PropTypes.object
 };
 
 AddChoreForm.defaultProps = {
   editingChore: null,
-  children: []
+  children: [],
+  suggestions: [],
+  onSelectSuggestion: () => {},
+  onAddSuggestion: () => {},
+  onDeleteSuggestion: () => {},
+  saveAsSuggestion: false,
+  setSaveAsSuggestion: () => {},
+  currentUser: null
 };
