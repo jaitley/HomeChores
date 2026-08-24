@@ -1,3 +1,6 @@
+# Playwright MCP temp files
+.playwright-mcp/
+
 # Logs
 logs
 *.log
